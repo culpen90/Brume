@@ -49,30 +49,38 @@ def checksum(path):
         return digest.hexdigest()
 
 
+def download(filename, target):
+    args = [
+        "curl",
+        "--proto",
+        "=https",
+        "--proto-redir",
+        "=https",
+        "-fsSL",
+        "--retry",
+        "3",
+        "--max-time",
+        "900",
+        "-o",
+        target,
+    ]
+    try:
+        run(*args, f"https://dist.torproject.org/torbrowser/{VERSION}/{filename}")
+    except subprocess.CalledProcessError:
+        base = "https://archive.torproject.org/tor-package-archive/torbrowser"
+        run(*args, f"{base}/{VERSION}/{filename}")
+
+
 @contextlib.contextmanager
 def release(image):
     if image is None:
         image = OUT / DMG
         if not image.is_file():
             with tempfile.TemporaryDirectory(dir=OUT) as work:
-                download = Path(work) / DMG
-                run(
-                    "/usr/bin/curl",
-                    "--proto",
-                    "=https",
-                    "--proto-redir",
-                    "=https",
-                    "-fsSL",
-                    "--retry",
-                    "3",
-                    "--max-time",
-                    "900",
-                    "-o",
-                    download,
-                    f"https://dist.torproject.org/torbrowser/{VERSION}/{DMG}",
-                )
-                require(checksum(download) == SHA256, "Unexpected download checksum")
-                download.replace(image)
+                image_file = Path(work) / DMG
+                download(DMG, image_file)
+                require(checksum(image_file) == SHA256, "Unexpected download checksum")
+                image_file.replace(image)
     require(checksum(image) == SHA256, "Unexpected Tor Browser disk image")
     with tempfile.TemporaryDirectory(dir=OUT) as mount:
         run(
@@ -124,18 +132,25 @@ def native_identity(contents):
     exe.write_bytes(replace_count(exe.read_bytes(), old_name, new_name, 2))
 
 
-def preferences(data):
+def preferences(data, *, windows):
     source = (ROOT / "browser/app/profile/000-tor-browser.js").read_text()
-    unix = re.sub(r"#ifdef XP_UNIX\n(.*?)#else\n.*?#endif", r"\1", source, flags=re.DOTALL)
+    source = re.sub(
+        r"#ifdef XP_UNIX\n(.*?)#else\n(.*?)#endif",
+        r"\2" if windows else r"\1",
+        source,
+        flags=re.DOTALL,
+    )
     for name in [
+        "network.proxy.socks_port",
+        "extensions.torlauncher.control_port",
         "extensions.torlauncher.socks_port_use_ipc",
         "extensions.torlauncher.control_port_use_ipc",
         "torbrowser.settings.quickstart.enabled",
         "extensions.torlauncher.prompt_at_startup",
     ]:
-        pattern = rb'pref\("' + re.escape(name.encode()) + rb'", (?:true|false)\);'
+        pattern = rb'pref\("' + re.escape(name.encode()) + rb'", (?:true|false|\d+)\);'
         (current,) = re.findall(pattern, data)
-        (modified,) = re.findall(pattern, unix.encode())
+        (modified,) = re.findall(pattern, source.encode())
         data = replace_count(data, current, modified, 1)
     return data
 
@@ -149,7 +164,7 @@ def localized_branding(data, filename):
     return text.encode()
 
 
-def repack(path, files, browser=False):
+def repack(path, files, *, browser=False, windows=False):
     remaining = dict(files)
     temporary = path.with_suffix(".new")
     with zipfile.ZipFile(path) as src, zipfile.ZipFile(temporary, "w") as dest:
@@ -165,7 +180,7 @@ def repack(path, files, browser=False):
             else:
                 data = src.read(name)
             if browser and name == "defaults/preferences/000-tor-browser.js":
-                data = preferences(data)
+                data = preferences(data, windows=windows)
             if browser and name.endswith(("/branding/brand.ftl", "/branding/brand.properties")):
                 data = localized_branding(data, Path(name).name)
             write(name, data)
@@ -175,7 +190,7 @@ def repack(path, files, browser=False):
     temporary.replace(path)
 
 
-def resources(res):
+def resources(res, *, windows=False):
     search = {
         f"chrome/toolkit/content/global/search/{item}": SEARCH / item
         for item in [
@@ -212,11 +227,11 @@ def resources(res):
         files[f"{chrome}/branding/{item}"] = BRAND / "content" / item
     for size in (16, 32, 48, 64, 128, 256):
         files[f"{chrome}/branding/icon{size}.png"] = BRAND / f"default{size}.png"
-    repack(res / "browser/omni.ja", files, browser=True)
+    repack(res / "browser/omni.ja", files, browser=True, windows=windows)
     shutil.copyfile(ROOT / "brume/policies.json", res / "distribution/policies.json")
     shutil.copyfile(ROOT / "brume/SOURCES.md", res / "Brume-Sources.md")
     ini = res / "application.ini"
-    ini.write_text(ini.read_text().replace("=Tor Browser\n", "=Brume\n"))
+    ini.write_bytes(ini.read_bytes().replace(b"=Tor Browser\n", b"=Brume\n"))
 
 
 def mac_resources(res):

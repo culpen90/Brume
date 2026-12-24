@@ -25,6 +25,8 @@ from build import (
 
 
 class ResourceChecks:
+    unix_sockets = True
+
     @classmethod
     def open_resources(cls, resources):
         cls.resources = resources
@@ -92,8 +94,8 @@ class ResourceChecks:
         prefs = self.browser.read("defaults/preferences/000-tor-browser.js").decode()
         for name, value in {
             "extensions.torlauncher.start_tor": "true",
-            "extensions.torlauncher.socks_port_use_ipc": "true",
-            "extensions.torlauncher.control_port_use_ipc": "true",
+            "extensions.torlauncher.socks_port_use_ipc": str(self.unix_sockets).lower(),
+            "extensions.torlauncher.control_port_use_ipc": str(self.unix_sockets).lower(),
             "torbrowser.settings.quickstart.enabled": "true",
             "extensions.torlauncher.prompt_at_startup": "false",
             "network.proxy.type": "1",

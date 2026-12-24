@@ -4,7 +4,7 @@ Brume 1.0.0 is based on the upstream [16.0.4 source tag](https://gitlab.torproje
 
 ## Get the source
 
-If you already have the checkout with `brume/linux.py`, go to [Build for Linux](#build-for-linux) or [Build for macOS](#build-for-macos). To recreate the checkout from a Linux package, start with the v1.0.0 source and copy in the packaged Linux changes.
+If your checkout already has the packager, continue to [Windows](#build-for-windows), [Linux](#build-for-linux) or [macOS](#build-for-macos). To rebuild from a Windows or Linux package, start with the v1.0.0 source and copy in the supplied changes.
 
 ```sh
 git clone --filter=blob:none --sparse --depth 1 --branch v1.0.0 \
@@ -16,7 +16,7 @@ git sparse-checkout set browser/app/profile browser/base/content browser/brandin
   toolkit/torbutton/chrome/locale/en-US toolkit/xre
 ```
 
-For Linux, run `cp -R /path/to/extracted/brume/Source/. .` from the checkout root. The original v1.0.0 tag alone contains only the Mac packager.
+From the checkout root, copy the contents of the extracted `Source` directory over the checkout. Use `cp -R /path/to/extracted/brume/Source/. .` in a shell or `Copy-Item -Recurse -Force "C:\path\to\Brume\Source\*" .` in PowerShell. The original v1.0.0 tag alone contains only the Mac packager.
 
 ## Restoring the fork from the patch
 
@@ -36,6 +36,29 @@ git apply --index ../Brume-1.0.0.patch
 ```
 
 The changes are staged so you can review them with `git diff --cached --stat`.
+
+## Build for Windows
+
+Use Python 3.12 or newer, [uv](https://docs.astral.sh/uv/), curl, recent [7-Zip](https://www.7-zip.org/), [LLVM-MinGW](https://github.com/mstorsjo/llvm-mingw/releases) and [NSIS 3](https://nsis.sourceforge.io/). Put `7zz` or `7z`, the MinGW-w64 `gcc` and `windres` tools for the selected architecture and `makensis` on PATH. The compiler names start with `x86_64-w64-mingw32-` or `i686-w64-mingw32-`. You can build on Windows, Linux or macOS.
+
+```sh
+uv run --script brume/windows.py --arch all
+uv run --script brume/test_windows.py obj-brume/Brume-1.0.0-windows-x86_64-portable.zip -v
+uv run --script brume/test_windows.py obj-brume/Brume-1.0.0-windows-i686-portable.zip -v
+```
+
+The default target is `x86_64`. Use `--arch i686` for 32-bit Windows. Pass `--zip-only` to both scripts to skip NSIS. To use a local input, pass `--installer /path/to/tor-browser-windows-x86_64-portable-16.0.4.exe` for a single architecture. The build checks the pinned SHA-256 before unpacking the [official installer](https://dist.torproject.org/torbrowser/16.0.4/) with 7-Zip. It checks the architecture, channel, version and source stamp, installs the shared Brume resources and updates the native display name, Windows icons and version information. The Gecko library, Tor client and transports come from the pinned release.
+
+The unsigned installer, ZIP and SHA-256 files are in `obj-brume/`. See the [Windows guide](WINDOWS.md) for installation. Both packages include a native launcher that starts the bundled browser with the correct working directory. They use the upstream portable profile layout. Windows uses loopback TCP for SOCKS and control on ports 9250 and 9251 to avoid conflicts with the usual Tor Browser ports.
+
+The offline tests check the browser settings, architecture, icons, portable profile and packaged files. On Windows they run the installer twice in a temporary directory to check that an existing profile is protected. On other systems they compare the installer payload with the ZIP using 7-Zip. To test on Windows, close any running Brume copy, then run the following in PowerShell. The first check stops before connecting. The others make live requests to Bing and the Tor Project.
+
+```powershell
+$zip = "obj-brume/Brume-1.0.0-windows-x86_64-portable.zip"
+python brume/smoke.py --windows $zip --startup-only
+uv run --with psutil brume/smoke.py --windows $zip --disconnect
+python brume/smoke.py --windows $zip --manual
+```
 
 ## Build for Linux
 
@@ -99,10 +122,10 @@ python3 brume/smoke.py --disconnect --preview obj-brume/preview.png
 python3 brume/smoke.py --manual
 ```
 
-Each run clones the Mac app or extracts the Linux package into a fresh local temporary directory, uses a disposable profile and enables local WebDriver control for that test process only. The disconnect test stops only its own Tor child, checks that a typed URL stays on the recovery screen, restarts Tor and checks the route again. The manual test submits a query before connecting, then checks that its punctuation survives the redirect. Slow relays may need a longer `--timeout`. The installed app never starts WebDriver by default. To test a particular slice of the universal Mac binary, pass `--arch arm64` or `--arch x86_64`. Running the Intel Mac build on Apple silicon requires Rosetta.
+Each run clones the Mac app or extracts the Linux or Windows package into a fresh local temporary directory, uses a disposable profile and enables local WebDriver control for that test process only. The disconnect test stops only its own Tor child, checks that a typed URL stays on the recovery screen, restarts Tor and checks the route again. The manual test submits a query before connecting, then checks that its punctuation survives the redirect. Slow relays may need a longer `--timeout`. The installed app never starts WebDriver by default. To test a particular slice of the universal Mac binary, pass `--arch arm64` or `--arch x86_64`. Running the Intel Mac build on Apple silicon requires Rosetta.
 
 ## Security updates
 
 Do not rely on an old build. Official update packages would replace this fork with the upstream application. The packaged policy prevents that, so updates are manual. Compare Brume with [published releases](https://github.com/culpen90/Brume/releases) and the base version in the About window with the [current Tor Browser release](https://www.torproject.org/download/). Use the current official browser while waiting for a refreshed build.
 
-For each update, fetch the matching release tag from [upstream](https://gitlab.torproject.org/tpo/applications/tor-browser), reapply the Brume changes and review upstream changes to Tor startup, URL handling, search settings and platform launchers. Verify [the upstream signatures](https://support.torproject.org/tor-browser/getting-started/verifying-tor-browser/) on the Mac image and both Linux archives and check their source stamps against the tag. Update the version, source stamp and digests in `build.py` and `linux.py`, the two About views and the source notices. Rebuild and run offline and live checks before replacing a local installation.
+For each update, fetch the matching release tag from [upstream](https://gitlab.torproject.org/tpo/applications/tor-browser), reapply the Brume changes and review upstream changes to Tor startup, URL handling, search settings and platform launchers. Verify [the upstream signatures](https://support.torproject.org/tor-browser/getting-started/verifying-tor-browser/) on the Mac image, Linux archives and Windows installers and check their source stamps against the tag. Update the version, source stamp and digests in `build.py`, `linux.py` and `windows.py`, the two About views and the source notices. Rebuild and run offline and live checks before replacing a local installation.

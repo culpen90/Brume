@@ -5,7 +5,6 @@ import argparse
 import json
 import platform
 import shutil
-import subprocess
 import tarfile
 import tempfile
 from pathlib import Path
@@ -18,10 +17,10 @@ from build import (
     ROOT,
     VERSION,
     checksum,
+    download,
     replace_count,
     require,
     resources,
-    run,
 )
 
 DIGESTS = {
@@ -44,28 +43,6 @@ SOURCES = (
 
 def package_name(arch):
     return f"Brume-{APP_VERSION}-linux-{arch}.tar.xz"
-
-
-def download(filename, target):
-    args = [
-        "curl",
-        "--proto",
-        "=https",
-        "--proto-redir",
-        "=https",
-        "-fsSL",
-        "--retry",
-        "3",
-        "--max-time",
-        "900",
-        "-o",
-        target,
-    ]
-    try:
-        run(*args, f"https://dist.torproject.org/torbrowser/{VERSION}/{filename}")
-    except subprocess.CalledProcessError:
-        base = "https://archive.torproject.org/tor-package-archive/torbrowser"
-        run(*args, f"{base}/{VERSION}/{filename}")
 
 
 def release(arch, archive, work):

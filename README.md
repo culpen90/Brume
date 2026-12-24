@@ -1,6 +1,6 @@
 # Brume
 
-Brume is a browser for Linux and macOS that searches Bing through the Tor™ network. It's an independent fork of [Tor Browser](https://gitlab.torproject.org/tpo/applications/tor-browser). The Tor Project, Mozilla and Microsoft do not maintain or endorse it.
+Brume is a browser for Windows, Linux and macOS that searches Bing through the Tor™ network. It's an independent fork of [Tor Browser](https://gitlab.torproject.org/tpo/applications/tor-browser). The Tor Project, Mozilla and Microsoft do not maintain or endorse it.
 
 ## Download Brume 1.0.0
 
@@ -10,9 +10,17 @@ Brume is a browser for Linux and macOS that searches Bing through the Tor™ net
 | [Linux ARM64 (.tar.xz)](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-linux-aarch64.tar.xz) | 64-bit ARM (`aarch64`) | [SHA-256](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-linux-aarch64.tar.xz.sha256) |
 | [macOS Universal (.dmg)](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-macOS-universal.dmg) | Apple silicon or Intel | [SHA-256](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-macOS-universal.dmg.sha256) |
 
-**Security updates are manual.** See the [release notes](https://github.com/culpen90/Brume/releases/tag/v1.0.0) and the installation instructions for [Linux](#linux) or [macOS](#macos).
+**Security updates are manual.** See the [release notes](https://github.com/culpen90/Brume/releases/tag/v1.0.0) and the installation instructions for [Windows](#windows), [Linux](#linux) or [macOS](#macos).
 
 ![Brume start page with Bing search, a lighthouse at dusk and the Check Tor button](brume/start-page.png)
+
+## Windows
+
+This branch [builds portable Windows packages](brume/README.md#build-for-windows) for Windows 10 or later. Choose `x86_64` for 64-bit Intel or AMD PCs and `i686` for 32-bit PCs. The installer and ZIP contain the same browser.
+
+Brume is unsigned. [Check the SHA-256](brume/WINDOWS.md#first-launch), then run the installer or use **Extract All** on the ZIP. Choose a new, private folder and open **Brume.exe**. After Tor connects, select **Check Tor** on the start page. Press **Ctrl+L** to search.
+
+Keep the extracted folder together. It contains your profile. See the [Windows guide](brume/WINDOWS.md) for updates, moving and removal.
 
 ## Linux
 
@@ -44,7 +52,7 @@ Bing sees the terms you submit and the Tor exit address. Signing in or including
 
 Brume 1.0.0 uses verified prebuilt engines from Tor Browser 16.0.4. Upstream automatic updates are disabled to prevent them from replacing the fork. Check [Brume releases](https://github.com/culpen90/Brume/releases/latest) for updates. For sensitive browsing, use the [official Tor Browser](https://www.torproject.org/download/).
 
-[Mac build and test guide](brume/README.md) · [Sources and licenses](brume/SOURCES.md) · [Report a security issue privately](https://github.com/culpen90/Brume/security/advisories/new)
+[Build and test guide](brume/README.md) · [Sources and licenses](brume/SOURCES.md) · [Report a security issue privately](https://github.com/culpen90/Brume/security/advisories/new)
 
 Tor is a trademark of The Tor Project. All rights reserved.
 

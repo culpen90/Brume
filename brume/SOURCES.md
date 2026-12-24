@@ -1,6 +1,6 @@
 # Brume 1.0.0 source and notices
 
-Brume is an independent, modified build of Tor™ Browser 16.0.4 for macOS and Linux.
+Brume is an independent, modified build of Tor™ Browser 16.0.4 for Windows, macOS and Linux.
 The Tor Project, Mozilla and Microsoft do not produce or endorse Brume.
 Tor is a trademark of The Tor Project. All rights reserved. Other names and
 marks belong to their respective owners.
@@ -9,8 +9,9 @@ marks belong to their respective owners.
 
 The [v1.0.0 source tree](https://github.com/culpen90/Brume/tree/v1.0.0)
 includes the browser code, Brume frontend, artwork and Mac build scripts.
-The Linux package includes the additional Linux sources in `Source/`. Copy
-that directory's contents into the v1.0.0 checkout and follow `brume/README.md`.
+The Windows and Linux packages include the additional sources for their
+platform in `Source/`. Copy that directory's contents into the v1.0.0 checkout
+and follow `brume/README.md`.
 
 * [Upstream browser source](https://gitlab.torproject.org/tpo/applications/tor-browser/-/tree/a2bc39eae8c51682d01c390fee3991c097e76e17)
 * [Tor Browser 16.0.4 release artifacts](https://dist.torproject.org/torbrowser/16.0.4/) and [build recipes, patches and dependency versions](https://gitlab.torproject.org/tpo/applications/tor-browser-build/-/tree/tbb-16.0.4-build2)
@@ -25,8 +26,10 @@ The Brume changes are available under the [Mozilla Public License 2.0](https://w
 where the original files permit it. Modified files under other terms retain
 those terms. The Bing icon comes from the upstream Firefox top sites artwork.
 
+The Windows launcher is built with [MinGW-w64](https://www.mingw-w64.org/)
+and the portable installer uses [NSIS](https://nsis.sourceforge.io/License).
 Open `about:license` in Brume for the browser notices. Resources are under
-`Browser/` on Linux and `Contents/Resources/` on macOS. In that directory,
+`Browser/` on Windows and Linux and `Contents/Resources/` on macOS. In that directory,
 `TorBrowser/Docs/Licenses` contains the licenses for bundled components,
 including Tor, the transports, NoScript and the fonts. This source guide
 is installed as `Brume-Sources.md`.

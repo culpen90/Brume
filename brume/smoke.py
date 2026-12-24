@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise a Brume app or Linux package in a disposable portable installation."""
+"""Exercise Brume in a disposable portable installation."""
 
 import argparse
 import base64
@@ -12,10 +12,18 @@ import sys
 import tarfile
 import tempfile
 import time
-from pathlib import Path
+import zipfile
+from pathlib import Path, PureWindowsPath
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from build import BUILD, require, run
+
+
+def windows_path(path):
+    if sys.platform == "win32":
+        return path
+    drive = Path(os.environ["WINEPREFIX"]) / "drive_c"
+    return PureWindowsPath("C:/", path.relative_to(drive))
 
 
 class Browser:
@@ -24,7 +32,7 @@ class Browser:
         self.serial = 0
         deadline = time.monotonic() + 180
         while True:
-            require(process.poll() is None, "Browser exited during startup")
+            require(process.poll() is None, f"Browser exited during startup ({process.returncode})")
             try:
                 self.socket = socket.create_connection(("127.0.0.1", port), timeout=45)
                 break
@@ -96,7 +104,7 @@ class Browser:
         try:
             abi = self.js("return Services.appinfo.XPCOMABI.split('-')[0]")
             if arch:
-                expected = "aarch64" if arch == "arm64" else arch
+                expected = {"arm64": "aarch64", "i686": "x86"}.get(arch, arch)
                 require(abi == expected, f"Expected {expected}, got {abi}")
             print("Browser architecture", abi, flush=True)
         finally:
@@ -126,15 +134,38 @@ class Browser:
                 config[:-1] == ["Bing", "Bing", 1, True, True, False, False, False, False],
                 "Unexpected active search, update or network settings",
             )
-            require(
-                config[-1].startswith("file:///") and config[-1].endswith("/socks.socket"),
-                "Expected a private Tor socket",
-            )
+            windows = self.js("return Services.appinfo.OS === 'WINNT'")
+            if windows:
+                ports = self.js("""
+                  const prefs = Services.prefs;
+                  return [
+                    prefs.getIntPref("network.proxy.socks_port"),
+                    prefs.getStringPref("extensions.torlauncher.control_host"),
+                    prefs.getIntPref("extensions.torlauncher.control_port"),
+                  ];
+                """)
+                require(
+                    config[-1] == "127.0.0.1" and ports == [9250, "127.0.0.1", 9251],
+                    "Unexpected Windows Tor endpoints",
+                )
+            else:
+                require(
+                    config[-1].startswith("file:///") and config[-1].endswith("/socks.socket"),
+                    "Expected a private Tor socket",
+                )
             require((data / "Tor").is_dir(), "Unexpected Tor data folder")
-            if sys.platform == "linux":
+            if windows or sys.platform == "linux":
                 profile = self.js('return Services.dirsvc.get("ProfD", Ci.nsIFile).path')
-                require(Path(profile) == data / "Browser/profile.default", "Wrong portable profile")
-                require((data / "Tor/state").is_file(), "Tor did not use the portable data folder")
+                expected = data / "Browser/profile.default"
+                if windows:
+                    expected = windows_path(expected)
+                actual = PureWindowsPath(profile) if windows else Path(profile)
+                require(actual == expected, "Wrong portable profile")
+                require(
+                    (data / "Tor/state").is_file(),
+                    "Tor did not use the portable data folder",
+                )
+            if not windows and sys.platform == "linux":
                 socks = Path(unquote(urlsplit(config[-1]).path))
                 require(socks.is_socket(), "Missing SOCKS socket")
                 require(socks.with_name("control.socket").is_socket(), "Missing control socket")
@@ -182,11 +213,26 @@ class Browser:
         )
         print("PASS Tor Project returned IsTor=true", flush=True)
 
-    def stop_tor(self, daemon):
+    def stop_child(self, daemon):
+        if sys.platform == "win32":
+            import psutil
+
+            children = [
+                p
+                for p in psutil.Process(self.process.pid).children(recursive=True)
+                if p.name().lower() == "tor.exe" and Path(p.exe()) == daemon
+            ]
+            require(len(children) == 1, "Expected one dedicated test Tor process")
+            children[0].terminate()
+            return
         processes = subprocess.check_output(["/bin/ps", "-axo", "pid=,ppid=,comm="], text=True)
         children = []
         for line in processes.splitlines():
             pid, ppid, path = line.split(None, 2)
+            if daemon.suffix == ".exe":
+                if PureWindowsPath(path) == windows_path(daemon):
+                    children.append(int(pid))
+                continue
             if int(ppid) != self.process.pid:
                 continue
             if sys.platform == "linux":
@@ -197,8 +243,11 @@ class Browser:
             if Path(path).resolve() == daemon.resolve():
                 children.append(int(pid))
         require(len(children) == 1, "Expected one dedicated test Tor process")
-        tabs = set(self.command("WebDriver:GetWindowHandles"))
         os.kill(children[0], signal.SIGTERM)
+
+    def stop_tor(self, daemon):
+        tabs = set(self.command("WebDriver:GetWindowHandles"))
+        self.stop_child(daemon)
         self.command("Marionette:SetContext", value="chrome")
         try:
             self.wait(
@@ -237,7 +286,7 @@ class Browser:
 
 def exercise(browser, data, daemon, args):
     b = browser
-    if args.manual:
+    if args.manual or args.startup_only:
         b.wait(
             "location.href.startsWith('about:torconnect') && "
             "document.querySelector('#connectButton')?.getClientRects().length",
@@ -249,6 +298,15 @@ def exercise(browser, data, daemon, args):
             "location.href.startsWith('about:torconnect?redirect=https')",
             "offline search stayed on Connect",
         )
+        redirect = b.js("return new URL(location.href).searchParams.get('redirect')")
+        address = urlsplit(redirect)
+        require(
+            address.scheme == "https" and address.hostname == "www.bing.com"
+            and parse_qs(address.query).get("q") == [query],
+            "Queued search lost its engine or query",
+        )
+        if args.startup_only:
+            return
         b.click("#connectButton")
         b.bing(query, args.timeout)
         b.tor_check(args.timeout)
@@ -285,20 +343,41 @@ def main():
     package = parser.add_mutually_exclusive_group()
     package.add_argument("--app", type=Path, default=BUILD / "Brume.app")
     package.add_argument("--linux", type=Path, help="Test a Linux tar.xz package")
-    parser.add_argument("--arch", choices=["arm64", "x86_64"])
+    package.add_argument("--windows", type=Path, help="Test a portable Windows ZIP")
+    parser.add_argument("--arch", choices=["arm64", "x86_64", "i686"])
     parser.add_argument("--preview", type=Path)
     parser.add_argument("--timeout", type=int, default=360)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--startup-only", action="store_true", help="Stop before connecting to Tor")
     mode.add_argument("--manual", action="store_true", help="Test searching before connection")
     mode.add_argument(
         "--disconnect", action="store_true", help="Stop and restart the test Tor child"
     )
     args = parser.parse_args()
-    with tempfile.TemporaryDirectory(
-        prefix="brume-", dir="/tmp" if args.linux else "/private/tmp"
-    ) as work:
+    if args.arch == "i686" and not args.windows:
+        parser.error("i686 requires --windows")
+    directory = "/tmp" if args.linux else "/private/tmp"
+    wine = args.windows and sys.platform != "win32"
+    if args.windows:
+        directory = None
+        if wine:
+            if not os.environ.get("WINEPREFIX"):
+                parser.error("Set WINEPREFIX to a disposable, initialized Wine prefix")
+            directory = Path(os.environ["WINEPREFIX"]) / "drive_c"
+    with tempfile.TemporaryDirectory(prefix="brume-", dir=directory) as work:
         root = Path(work)
-        if args.linux:
+        if args.windows:
+            with zipfile.ZipFile(args.windows) as archive:
+                archive.extractall(root)
+            app = root / "Brume"
+            data = app / "Browser/TorBrowser/Data"
+            daemon = app / "Browser/TorBrowser/Tor/tor.exe"
+            profile = data / "Browser/profile.default"
+            command = ["wine"] if wine else []
+            command.append(str(windows_path(app / "Brume.exe")))
+            meta = json.loads((app / "Browser/tbb_version.json").read_bytes())
+            args.arch = args.arch or meta["architecture"].removeprefix("windows-")
+        elif args.linux:
             with tarfile.open(args.linux, "r:xz") as tar:
                 tar.extractall(root, filter="data")
             app = root / "brume"
@@ -320,7 +399,7 @@ def main():
             port_probe.bind(("127.0.0.1", 0))
             port = port_probe.getsockname()[1]
         prefs = f'user_pref("marionette.port", {port});\n'
-        if args.manual:
+        if args.manual or args.startup_only:
             prefs += 'user_pref("torbrowser.settings.quickstart.enabled", false);\n'
         (profile / "user.js").write_text(prefs)
         env = {k: v for k, v in os.environ.items() if not k.startswith(("TOR_", "MOZ_"))}
@@ -341,17 +420,27 @@ def main():
                 stderr=log,
                 env=env,
             )
+            browser = None
             try:
                 browser = Browser(process, port)
                 browser.check_architecture(args.arch)
                 exercise(browser, data, daemon, args)
-                browser.command("Marionette:Quit", flags=["eForceQuit"])
             finally:
+                if browser and process.poll() is None:
+                    try:
+                        browser.command("Marionette:Quit", flags=["eForceQuit"])
+                    except (OSError, RuntimeError):
+                        pass
+                    browser.reader.close()
+                    browser.socket.close()
                 if process.poll() is None:
                     try:
-                        process.wait(timeout=5)
+                        process.wait(timeout=30 if args.windows else 5)
                     except subprocess.TimeoutExpired:
-                        process.terminate()
+                        if sys.platform == "win32":
+                            run("taskkill", "/pid", str(process.pid), "/t", "/f")
+                        else:
+                            process.terminate()
                         process.wait(timeout=15)
 
 

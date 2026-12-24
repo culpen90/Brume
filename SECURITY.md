@@ -1,6 +1,6 @@
 # Brume security
 
-Use [GitHub private vulnerability reporting](https://github.com/culpen90/Brume/security/advisories/new) for security issues affecting this fork. Include the Brume version, Linux distribution or macOS version, processor type and a minimal example that uses no private data. Omit browsing history, IP addresses, bridge addresses, credentials and profile files.
+Use [GitHub private vulnerability reporting](https://github.com/culpen90/Brume/security/advisories/new) for security issues affecting this fork. Include the Brume version, Windows version, Linux distribution or macOS version, processor type and a minimal example that uses no private data. Omit browsing history, IP addresses, bridge addresses, credentials and profile files.
 
 Brume requires manual updates. Check [releases](https://github.com/culpen90/Brume/releases) for published fixes. The official [Tor Browser](https://www.torproject.org/download/) is maintained independently.
 

@@ -3,7 +3,11 @@
 // Proxy and proxy security
 pref("network.proxy.type", 1);
 pref("network.proxy.socks", "127.0.0.1");
+#ifdef XP_UNIX
 pref("network.proxy.socks_port", 9150);
+#else
+pref("network.proxy.socks_port", 9250);
+#endif
 pref("network.proxy.socks_remote_dns", true);
 pref("network.http.max-persistent-connections-per-proxy", 256);
 // https://gitlab.torproject.org/legacy/trac/-/work_items/10419: prevent
@@ -112,10 +116,11 @@ pref("extensions.torlauncher.max_tor_log_entries", 1000);
 // override the default IPC object location. If a relative path is used,
 // it is handled like torrc_path (see below).
 pref("extensions.torlauncher.control_host", "127.0.0.1");
-pref("extensions.torlauncher.control_port", 9151);
 #ifdef XP_UNIX
+pref("extensions.torlauncher.control_port", 9151);
 pref("extensions.torlauncher.control_port_use_ipc", true);
 #else
+pref("extensions.torlauncher.control_port", 9251);
 pref("extensions.torlauncher.control_port_use_ipc", false);
 #endif
 pref("extensions.torlauncher.control_ipc_path", "");
