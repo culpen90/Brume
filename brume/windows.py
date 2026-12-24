@@ -10,7 +10,6 @@ import io
 import json
 import shutil
 import struct
-import subprocess
 import tempfile
 import zipfile
 from datetime import datetime
@@ -200,11 +199,7 @@ def launcher(bundle, arch):
         f"#define BRUME_VERSION {APP_VERSION.replace('.', ',')},0\n"
         f'#define BRUME_VERSION_STRING "{APP_VERSION}"\n' + rc
     )
-    subprocess.run(
-        [prefix + "windres", "-O", "coff", "brume.rc", "brume.res.o"],
-        cwd=work,
-        check=True,
-    )
+    run(prefix + "windres", "-O", "coff", "brume.rc", "brume.res.o", cwd=work)
     run(
         prefix + "gcc",
         "-Os",
@@ -215,9 +210,10 @@ def launcher(bundle, arch):
         "-s",
         "-Wl,--no-insert-timestamp",
         ROOT / "brume/start-brume.c",
-        work / "brume.res.o",
+        "brume.res.o",
         "-o",
-        bundle / "Brume.exe",
+        Path(bundle.name) / "Brume.exe",
+        cwd=work,
     )
 
 
@@ -228,7 +224,9 @@ def customize(bundle, arch):
     frames = icons(bundle.parent, browser)
     native_identity(browser / "firefox.exe", frames, arch)
     launcher(bundle, arch)
-    (browser / "Brume-Version").write_bytes(f"Brume {APP_VERSION} (Tor Browser {VERSION})\n".encode())
+    (browser / "Brume-Version").write_bytes(
+        f"Brume {APP_VERSION} (Tor Browser {VERSION})\n".encode()
+    )
     shutil.copyfile(ROOT / "brume/WINDOWS.md", bundle / "README.md")
     for path in SOURCES:
         dest = bundle / "Source" / path
@@ -258,18 +256,15 @@ def package(bundle, arch, zip_only):
     if not zip_only:
         installer = archive.with_suffix(".exe")
         shutil.copyfile(ROOT / "brume/windows.nsi", work / "windows.nsi")
-        subprocess.run(
-            [
-                "makensis",
-                "-V2",
-                f"-DVERSION={APP_VERSION}",
-                f"-DARCH={arch}",
-                f"-DOUTPUT={installer.name}",
-                *(["-DX64"] if arch == "x86_64" else []),
-                "windows.nsi",
-            ],
+        run(
+            "makensis",
+            "-V2",
+            f"-DVERSION={APP_VERSION}",
+            f"-DARCH={arch}",
+            f"-DOUTPUT={installer.name}",
+            *(["-DX64"] if arch == "x86_64" else []),
+            "windows.nsi",
             cwd=work,
-            check=True,
         )
         results.append(installer)
     for result in results:

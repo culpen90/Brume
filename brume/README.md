@@ -51,7 +51,7 @@ The default target is `x86_64`. Use `--arch i686` for 32-bit Windows. Pass `--zi
 
 The unsigned installer, ZIP and SHA-256 files are in `obj-brume/`. See the [Windows guide](WINDOWS.md) for installation. Both packages include a native launcher that starts the bundled browser with the correct working directory. They use the upstream portable profile layout. Windows uses loopback TCP for SOCKS and control on ports 9250 and 9251 to avoid conflicts with the usual Tor Browser ports.
 
-The offline tests check the browser settings, architecture, icons, portable profile and packaged files. On Windows they run the installer twice in a temporary directory to check that an existing profile is protected. On other systems they compare the installer payload with the ZIP using 7-Zip. To test on Windows, close any running Brume copy, then run the following in PowerShell. The first check stops before connecting. The others make live requests to Bing and the Tor Project.
+The offline tests check the browser settings, architecture, icons, portable profile and packaged files. On Windows they run the installer twice in a temporary directory to check that an existing profile is protected. On other systems they compare the installer payload with the ZIP using 7-Zip. To test on Windows, close any running Brume copy, then run the following in PowerShell. The first check stops before connecting. The others make live requests to Bing and the Tor Project. Use `--recovery-only` in place of `--disconnect` to verify the Tor route, local listeners and restart independently of Bing.
 
 ```powershell
 $zip = "obj-brume/Brume-1.0.0-windows-x86_64-portable.zip"

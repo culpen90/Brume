@@ -5,6 +5,7 @@
 """Offline checks on the Windows ZIP and matching portable installer."""
 
 import argparse
+import hashlib
 import io
 import json
 import struct
@@ -29,7 +30,9 @@ def verify_sum(path):
 
 
 def files(folder):
-    return {p.relative_to(folder): checksum(p) for p in folder.rglob("*") if p.is_file()}
+    return {
+        p.relative_to(folder).as_posix(): checksum(p) for p in folder.rglob("*") if p.is_file()
+    }
 
 
 class WindowsTests(ResourceChecks, unittest.TestCase):
@@ -38,7 +41,7 @@ class WindowsTests(ResourceChecks, unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         verify_sum(cls.archive)
-        temp = tempfile.TemporaryDirectory(prefix="Brume 100% ")
+        temp = tempfile.TemporaryDirectory(prefix="Brume 100% Ω ")
         cls.addClassCleanup(temp.cleanup)
         cls.root = Path(temp.name)
         with zipfile.ZipFile(cls.archive) as archive:
@@ -170,10 +173,24 @@ class WindowsTests(ResourceChecks, unittest.TestCase):
         if sys.platform == "win32":
             command = f'"{installer}" /S /D={target}'
             subprocess.run(command, check=True, timeout=300)
-            self.assertNotEqual(subprocess.run(command, check=False, timeout=60).returncode, 0)
+            marker = target / "Browser/TorBrowser/Data/Browser/profile.default/keep.txt"
+            marker.write_bytes(b"Existing profile")
+            self.assertEqual(subprocess.run(command, check=False, timeout=60).returncode, 2)
+            self.assertEqual(marker.read_bytes(), b"Existing profile")
+            marker.unlink()
         else:
             extract(installer, target, "Brume.exe", "Browser", "Source", "README.md")
-        self.assertEqual(files(target), files(self.app))
+        payload = files(target)
+        self.assertEqual(payload, files(self.app))
+        manifest = json.dumps(payload, sort_keys=True).encode()
+        print("Installed file manifest SHA-256", hashlib.sha256(manifest).hexdigest(), flush=True)
+        for name in (
+            "Brume.exe",
+            "Browser/firefox.exe",
+            "Browser/omni.ja",
+            "Browser/browser/omni.ja",
+        ):
+            print(name, payload[name], flush=True)
 
 
 if __name__ == "__main__":

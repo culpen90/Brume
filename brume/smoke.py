@@ -13,17 +13,10 @@ import tarfile
 import tempfile
 import time
 import zipfile
-from pathlib import Path, PureWindowsPath
+from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from build import BUILD, require, run
-
-
-def windows_path(path):
-    if sys.platform == "win32":
-        return path
-    drive = Path(os.environ["WINEPREFIX"]) / "drive_c"
-    return PureWindowsPath("C:/", path.relative_to(drive))
 
 
 class Browser:
@@ -134,8 +127,8 @@ class Browser:
                 config[:-1] == ["Bing", "Bing", 1, True, True, False, False, False, False],
                 "Unexpected active search, update or network settings",
             )
-            windows = self.js("return Services.appinfo.OS === 'WINNT'")
-            if windows:
+            if sys.platform == "win32":
+                require(self.js("return Services.appinfo.OS === 'WINNT'"), "Expected Windows")
                 ports = self.js("""
                   const prefs = Services.prefs;
                   return [
@@ -154,18 +147,15 @@ class Browser:
                     "Expected a private Tor socket",
                 )
             require((data / "Tor").is_dir(), "Unexpected Tor data folder")
-            if windows or sys.platform == "linux":
+            if sys.platform in ("win32", "linux"):
                 profile = self.js('return Services.dirsvc.get("ProfD", Ci.nsIFile).path')
                 expected = data / "Browser/profile.default"
-                if windows:
-                    expected = windows_path(expected)
-                actual = PureWindowsPath(profile) if windows else Path(profile)
-                require(actual == expected, "Wrong portable profile")
+                require(Path(profile) == expected, "Wrong portable profile")
                 require(
                     (data / "Tor/state").is_file(),
                     "Tor did not use the portable data folder",
                 )
-            if not windows and sys.platform == "linux":
+            if sys.platform == "linux":
                 socks = Path(unquote(urlsplit(config[-1]).path))
                 require(socks.is_socket(), "Missing SOCKS socket")
                 require(socks.with_name("control.socket").is_socket(), "Missing control socket")
@@ -217,22 +207,31 @@ class Browser:
         if sys.platform == "win32":
             import psutil
 
-            children = [
-                p
-                for p in psutil.Process(self.process.pid).children(recursive=True)
-                if p.name().lower() == "tor.exe" and Path(p.exe()) == daemon
-            ]
+            children = []
+            for child in psutil.Process(self.process.pid).children(recursive=True):
+                try:
+                    if child.name().lower() == "tor.exe" and Path(child.exe()) == daemon:
+                        children.append(child)
+                except psutil.NoSuchProcess:
+                    continue
             require(len(children) == 1, "Expected one dedicated test Tor process")
-            children[0].terminate()
+            tor = children[0]
+            listeners = {
+                (c.laddr.ip, c.laddr.port)
+                for c in tor.net_connections(kind="tcp")
+                if c.status == psutil.CONN_LISTEN
+            }
+            require(
+                listeners == {("127.0.0.1", 9250), ("127.0.0.1", 9251)},
+                "Expected only the local SOCKS and control listeners",
+            )
+            print("PASS dedicated Tor process listening only on loopback", flush=True)
+            tor.terminate()
             return
         processes = subprocess.check_output(["/bin/ps", "-axo", "pid=,ppid=,comm="], text=True)
         children = []
         for line in processes.splitlines():
             pid, ppid, path = line.split(None, 2)
-            if daemon.suffix == ".exe":
-                if PureWindowsPath(path) == windows_path(daemon):
-                    children.append(int(pid))
-                continue
             if int(ppid) != self.process.pid:
                 continue
             if sys.platform == "linux":
@@ -326,14 +325,16 @@ def exercise(browser, data, daemon, args):
         args.preview.write_bytes(
             base64.b64decode(b.command("WebDriver:TakeScreenshot", full=False))
         )
-    query = "planet mars"
-    b.enter("#search-input", query)
-    b.bing(query, args.timeout)
+    if not args.recovery_only:
+        query = "planet mars"
+        b.enter("#search-input", query)
+        b.bing(query, args.timeout)
     b.tor_check(args.timeout)
-    query = "solar system planets"
-    b.address(query)
-    b.bing(query, args.timeout)
-    if args.disconnect:
+    if not args.recovery_only:
+        query = "solar system planets"
+        b.address(query)
+        b.bing(query, args.timeout)
+    if args.disconnect or args.recovery_only:
         b.stop_tor(daemon)
         b.tor_check(args.timeout, queued=True)
 
@@ -353,18 +354,17 @@ def main():
     mode.add_argument(
         "--disconnect", action="store_true", help="Stop and restart the test Tor child"
     )
+    mode.add_argument(
+        "--recovery-only", action="store_true", help="Test the Tor route and restart without Bing"
+    )
     args = parser.parse_args()
     if args.arch == "i686" and not args.windows:
         parser.error("i686 requires --windows")
-    directory = "/tmp" if args.linux else "/private/tmp"
-    wine = args.windows and sys.platform != "win32"
-    if args.windows:
-        directory = None
-        if wine:
-            if not os.environ.get("WINEPREFIX"):
-                parser.error("Set WINEPREFIX to a disposable, initialized Wine prefix")
-            directory = Path(os.environ["WINEPREFIX"]) / "drive_c"
-    with tempfile.TemporaryDirectory(prefix="brume-", dir=directory) as work:
+    if args.windows and sys.platform != "win32":
+        parser.error("Run the Windows launch test on Windows")
+    directory = None if args.windows else "/tmp" if args.linux else "/private/tmp"
+    prefix = "Brume 100% Ω " if args.windows else "brume-"
+    with tempfile.TemporaryDirectory(prefix=prefix, dir=directory) as work:
         root = Path(work)
         if args.windows:
             with zipfile.ZipFile(args.windows) as archive:
@@ -373,8 +373,7 @@ def main():
             data = app / "Browser/TorBrowser/Data"
             daemon = app / "Browser/TorBrowser/Tor/tor.exe"
             profile = data / "Browser/profile.default"
-            command = ["wine"] if wine else []
-            command.append(str(windows_path(app / "Brume.exe")))
+            command = [app / "Brume.exe"]
             meta = json.loads((app / "Browser/tbb_version.json").read_bytes())
             args.arch = args.arch or meta["architecture"].removeprefix("windows-")
         elif args.linux:

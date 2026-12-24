@@ -32,8 +32,8 @@ REQUIREMENT = (
 )
 
 
-def run(*args):
-    subprocess.run(args, check=True)
+def run(*args, cwd=None):
+    subprocess.run(args, cwd=cwd, check=True)
 
 
 def require(condition, reason):
@@ -133,7 +133,7 @@ def native_identity(contents):
 
 
 def preferences(data, *, windows):
-    source = (ROOT / "browser/app/profile/000-tor-browser.js").read_text()
+    source = (ROOT / "browser/app/profile/000-tor-browser.js").read_text(encoding="utf-8")
     source = re.sub(
         r"#ifdef XP_UNIX\n(.*?)#else\n(.*?)#endif",
         r"\2" if windows else r"\1",
@@ -157,7 +157,7 @@ def preferences(data, *, windows):
 
 def localized_branding(data, filename):
     text = data.decode()
-    for line in (BRAND / "locales/en-US" / filename).read_text().splitlines():
+    for line in (BRAND / "locales/en-US" / filename).read_text(encoding="utf-8").splitlines():
         if line.startswith(("brand", "-brand-", "-vendor-")) and "=" in line:
             key = line.split("=")[0].strip()
             text = re.sub(rf"^{key}\s*=.*$", line, text, flags=re.MULTILINE)
@@ -168,10 +168,11 @@ def repack(path, files, *, browser=False, windows=False):
     remaining = dict(files)
     temporary = path.with_suffix(".new")
     with zipfile.ZipFile(path) as src, zipfile.ZipFile(temporary, "w") as dest:
-        stamp = src.infolist()[0].date_time
+        first = src.infolist()[0]
 
         def write(name, data):
-            entry = zipfile.ZipInfo(name, stamp)
+            entry = zipfile.ZipInfo(name, first.date_time)
+            entry.create_system = first.create_system
             dest.writestr(entry, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=5)
 
         for name in src.namelist():
