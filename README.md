@@ -1,14 +1,35 @@
 # Brume
 
-Brume is a macOS browser that searches Bing through the Tor™ network. It's an independent fork of [Tor Browser](https://gitlab.torproject.org/tpo/applications/tor-browser). The Tor Project, Mozilla and Microsoft do not maintain or endorse it.
+Brume is a browser for Linux and macOS that searches Bing through the Tor™ network. It's an independent fork of [Tor Browser](https://gitlab.torproject.org/tpo/applications/tor-browser). The Tor Project, Mozilla and Microsoft do not maintain or endorse it.
 
-**[Download Brume 1.0.0 for Mac](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-macOS-universal.dmg)** · [Release notes and checksums](https://github.com/culpen90/Brume/releases/tag/v1.0.0) · [Build from source](brume/README.md)
+## Download Brume 1.0.0
 
-Requires macOS Sonoma 14 or later. The universal disk image includes Brume.app for Apple silicon and Intel. The app is ad hoc signed and has **no Apple notarization**. Security updates are **manual**.
+| Download | Processor | Verify |
+| --- | --- | --- |
+| [Linux x86-64 (.tar.xz)](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-linux-x86_64.tar.xz) | Intel or AMD (`x86_64`) | [SHA-256](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-linux-x86_64.tar.xz.sha256) |
+| [Linux ARM64 (.tar.xz)](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-linux-aarch64.tar.xz) | 64-bit ARM (`aarch64`) | [SHA-256](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-linux-aarch64.tar.xz.sha256) |
+| [macOS Universal (.dmg)](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-macOS-universal.dmg) | Apple silicon or Intel | [SHA-256](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-macOS-universal.dmg.sha256) |
+
+**Security updates are manual.** See the [release notes](https://github.com/culpen90/Brume/releases/tag/v1.0.0) and the installation instructions for [Linux](#linux) or [macOS](#macos).
 
 ![Brume start page with Bing search, a lighthouse at dusk and the Check Tor button](brume/start-page.png)
 
-## Install and browse
+## Linux
+
+Brume requires a Linux desktop with GTK 3. Run `uname -m` to identify your processor. Download the matching archive and SHA-256 file into a new private folder, then run these commands there as a regular user.
+
+```sh
+file="Brume-1.0.0-linux-$(uname -m).tar.xz"
+sha256sum -c "$file.sha256" && tar -xJf "$file" && ./brume/start-brume
+```
+
+Allow time for Tor to connect, select **Check Tor** on the start page and press **Ctrl+L** to search. To add Brume to your applications menu, run `./brume/start-brume --register-app`.
+
+The extracted `brume` folder contains your profile. Keep it private. Its `README.md` covers updates and removal, and `Source/brume/README.md` explains how to rebuild the Linux package from the [v1.0.0 source](https://github.com/culpen90/Brume/tree/v1.0.0) and the included Linux changes.
+
+## macOS
+
+Requires macOS Sonoma 14 or later. The app is ad hoc signed and has **no Apple notarization**.
 
 1. Download the DMG. Verify its SHA-256 against the [release](https://github.com/culpen90/Brume/releases/tag/v1.0.0) with `shasum -a 256 ~/Downloads/Brume-1.0.0-macOS-universal.dmg`.
 2. Open the DMG, drag **Brume** to **Applications**, then eject the disk image.
@@ -21,9 +42,9 @@ Brume starts its own Tor client, keeps its own profile and leaves the system pro
 
 Bing sees the terms you submit and the Tor exit address. Signing in or including personal details may identify you. Some exits encounter verification pages. A positive route check confirms that request only. This fork has not had an independent security audit.
 
-Brume 1.0.0 uses the verified prebuilt Mac engine from Tor Browser 16.0.4. Upstream automatic updates are disabled to prevent them from replacing the fork. Check [Brume releases](https://github.com/culpen90/Brume/releases/latest) for updates. For sensitive browsing, use the [official Tor Browser](https://www.torproject.org/download/).
+Brume 1.0.0 uses verified prebuilt engines from Tor Browser 16.0.4. Upstream automatic updates are disabled to prevent them from replacing the fork. Check [Brume releases](https://github.com/culpen90/Brume/releases/latest) for updates. For sensitive browsing, use the [official Tor Browser](https://www.torproject.org/download/).
 
-[Build and test guide](brume/README.md) · [Sources and licenses](brume/SOURCES.md) · [Report a security issue privately](https://github.com/culpen90/Brume/security/advisories/new)
+[Mac build and test guide](brume/README.md) · [Sources and licenses](brume/SOURCES.md) · [Report a security issue privately](https://github.com/culpen90/Brume/security/advisories/new)
 
 Tor is a trademark of The Tor Project. All rights reserved.
 
