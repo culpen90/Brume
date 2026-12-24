@@ -113,7 +113,7 @@ pref("extensions.torlauncher.max_tor_log_entries", 1000);
 // it is handled like torrc_path (see below).
 pref("extensions.torlauncher.control_host", "127.0.0.1");
 pref("extensions.torlauncher.control_port", 9151);
-#ifdef XP_MACOSX
+#ifdef XP_UNIX
 pref("extensions.torlauncher.control_port_use_ipc", true);
 #else
 pref("extensions.torlauncher.control_port_use_ipc", false);
@@ -129,7 +129,7 @@ pref("extensions.torlauncher.control_ipc_path", "");
 // it is handled like torrc_path (see below).
 // Modify socks_port_flags to use a different set of SocksPort flags (but be
 // careful).
-#ifdef XP_MACOSX
+#ifdef XP_UNIX
 pref("extensions.torlauncher.socks_port_use_ipc", true);
 #else
 pref("extensions.torlauncher.socks_port_use_ipc", false);

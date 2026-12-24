@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+set -eu
+umask 077
+
+if (( EUID == 0 )); then
+    echo "Run Brume as a regular user, without sudo." >&2
+    exit 1
+fi
+
+launcher=$(realpath -- "$0")
+browser=${launcher%/*}/Browser
+applications=${XDG_DATA_HOME:-"$HOME/.local/share"}/applications
+entry=$applications/io.github.culpen90.brume.desktop
+case ${1:-} in
+    --register-app)
+        if [[ $launcher == *[[:cntrl:]]* ]]; then
+            echo "Brume cannot register a path containing control characters." >&2
+            exit 1
+        fi
+        mkdir -p -- "$applications"
+        tmp=$(mktemp "$entry.XXXXXX")
+        trap 'rm -f -- "$tmp"' EXIT
+        exec_path=$(printf '%s' "$launcher" | sed 's/["`$\\]/\\&/g; s/\\/\\\\/g; s/%/%%/g')
+        icon=$(printf '%s' "$browser/browser/chrome/icons/default/default128.png" | sed 's/\\/\\\\/g')
+        cat > "$tmp" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Brume
+GenericName=Web Browser
+Comment=Browse through Tor and search with Bing
+Categories=Network;WebBrowser;
+Exec=bash -- "$exec_path"
+Icon=$icon
+StartupNotify=true
+StartupWMClass=Brume
+EOF
+        mv -fT -- "$tmp" "$entry"
+        echo "Registered Brume in $entry"
+        exit 0
+        ;;
+    --unregister-app)
+        rm -f -- "$entry"
+        echo "Removed Brume from the applications menu."
+        exit 0
+        ;;
+    --help|-h)
+        echo "Usage: ./start-brume [--register-app | --unregister-app | --version | --verbose] [browser options]"
+        exit 0
+        ;;
+    --version)
+        cat "$browser/Brume-Version"
+        exit 0
+        ;;
+esac
+
+cd -- "$browser"
+if [[ ! -w TorBrowser/Data/Browser/profile.default || ! -w TorBrowser/Data/Tor ]]; then
+    echo "Extract Brume into a writable directory owned by your user." >&2
+    exit 1
+fi
+chmod 700 . TorBrowser/Tor TorBrowser/Data TorBrowser/Data/Tor
+
+unset SESSION_MANAGER
+export XAUTHORITY=${XAUTHORITY:-"$HOME/.Xauthority"}
+export BB_ORIGINAL_HOME="$HOME"
+export HOME="$browser"
+export XDG_CONFIG_HOME="$HOME/.config" XDG_CACHE_HOME="$HOME/.cache"
+export XDG_DATA_HOME="$HOME/.local/share" XDG_STATE_HOME="$HOME/.local/state"
+export GSETTINGS_BACKEND=memory __GL_SHADER_DISK_CACHE=0
+if [[ ! -e .config/ibus ]]; then
+    mkdir -p .config/ibus
+    ln -s -- "$BB_ORIGINAL_HOME/.config/ibus/bus" .config/ibus/bus
+fi
+mkdir -p .local
+if [[ ! -e .local/share && ! -L .local/share ]]; then
+    ln -s /dev/null .local/share
+fi
+
+case ${1:-} in
+    --verbose) shift ;;
+    *) exec >/dev/null 2>&1 ;;
+esac
+exec ./firefox "$@" </dev/null

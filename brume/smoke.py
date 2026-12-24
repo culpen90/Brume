@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise the Mac fork in a temporary portable install with a new profile."""
+"""Exercise a Brume app or Linux package in a disposable portable installation."""
 
 import argparse
 import base64
@@ -8,10 +8,12 @@ import os
 import signal
 import socket
 import subprocess
+import sys
+import tarfile
 import tempfile
 import time
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from build import BUILD, require, run
 
@@ -100,7 +102,7 @@ class Browser:
         finally:
             self.command("Marionette:SetContext", value="content")
 
-    def check_browser(self, root):
+    def check_browser(self, data):
         self.command("Marionette:SetContext", value="chrome")
         try:
             config = self.js("""
@@ -128,7 +130,15 @@ class Browser:
                 config[-1].startswith("file:///") and config[-1].endswith("/socks.socket"),
                 "Expected a private Tor socket",
             )
-            require((root / "Brume-User-Data/Tor").is_dir(), "Unexpected Tor data folder")
+            require((data / "Tor").is_dir(), "Unexpected Tor data folder")
+            if sys.platform == "linux":
+                profile = self.js('return Services.dirsvc.get("ProfD", Ci.nsIFile).path')
+                require(Path(profile) == data / "Browser/profile.default", "Wrong portable profile")
+                require((data / "Tor/state").is_file(), "Tor did not use the portable data folder")
+                socks = Path(unquote(urlsplit(config[-1]).path))
+                require(socks.is_socket(), "Missing SOCKS socket")
+                require(socks.with_name("control.socket").is_socket(), "Missing control socket")
+                require(not socks.parent.stat().st_mode & 0o077, "Exposed socket directory")
             print("PASS live Bing, proxy, DNS, update and isolation settings", flush=True)
         finally:
             self.command("Marionette:SetContext", value="content")
@@ -172,13 +182,19 @@ class Browser:
         )
         print("PASS Tor Project returned IsTor=true", flush=True)
 
-    def stop_tor(self, root):
-        daemon = str((root / "Brume.app/Contents/MacOS/Tor/tor").resolve())
+    def stop_tor(self, daemon):
         processes = subprocess.check_output(["/bin/ps", "-axo", "pid=,ppid=,comm="], text=True)
         children = []
         for line in processes.splitlines():
             pid, ppid, path = line.split(None, 2)
-            if int(ppid) == self.process.pid and str(Path(path).resolve()) == daemon:
+            if int(ppid) != self.process.pid:
+                continue
+            if sys.platform == "linux":
+                if path != daemon.name:
+                    continue
+                argv = Path(f"/proc/{pid}/cmdline").read_bytes().split(b"\0")
+                path = os.fsdecode(argv[0])
+            if Path(path).resolve() == daemon.resolve():
                 children.append(int(pid))
         require(len(children) == 1, "Expected one dedicated test Tor process")
         tabs = set(self.command("WebDriver:GetWindowHandles"))
@@ -219,7 +235,7 @@ class Browser:
         self.click("#connectButton")
 
 
-def exercise(browser, root, args):
+def exercise(browser, data, daemon, args):
     b = browser
     if args.manual:
         b.wait(
@@ -242,7 +258,7 @@ def exercise(browser, root, args):
         "auto-connect opened Brume",
         args.timeout,
     )
-    b.check_browser(root)
+    b.check_browser(data)
     b.command("WebDriver:SetWindowRect", width=1320, height=920, x=0, y=0)
     b.click("#about")
     b.wait("document.querySelector('dialog').open", "About dialog")
@@ -260,13 +276,15 @@ def exercise(browser, root, args):
     b.address(query)
     b.bing(query, args.timeout)
     if args.disconnect:
-        b.stop_tor(root)
+        b.stop_tor(daemon)
         b.tor_check(args.timeout, queued=True)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--app", type=Path, default=BUILD / "Brume.app")
+    package = parser.add_mutually_exclusive_group()
+    package.add_argument("--app", type=Path, default=BUILD / "Brume.app")
+    package.add_argument("--linux", type=Path, help="Test a Linux tar.xz package")
     parser.add_argument("--arch", choices=["arm64", "x86_64"])
     parser.add_argument("--preview", type=Path)
     parser.add_argument("--timeout", type=int, default=360)
@@ -276,13 +294,28 @@ def main():
         "--disconnect", action="store_true", help="Stop and restart the test Tor child"
     )
     args = parser.parse_args()
-    with tempfile.TemporaryDirectory(prefix="brume-", dir="/private/tmp") as work:
+    with tempfile.TemporaryDirectory(
+        prefix="brume-", dir="/tmp" if args.linux else "/private/tmp"
+    ) as work:
         root = Path(work)
-        app = root / "Brume.app"
-        run("/bin/cp", "-cR", args.app, app)
-        run("/usr/bin/codesign", "--verify", "--strict", "--deep", app)
-        profile = root / "profile"
-        profile.mkdir(mode=0o700)
+        if args.linux:
+            with tarfile.open(args.linux, "r:xz") as tar:
+                tar.extractall(root, filter="data")
+            app = root / "brume"
+            data = app / "Browser/TorBrowser/Data"
+            daemon = app / "Browser/TorBrowser/Tor/tor"
+            profile = data / "Browser/profile.default"
+            command = [app / "start-brume", "--verbose"]
+        else:
+            app = root / "Brume.app"
+            run("/bin/cp", "-cR", args.app, app)
+            run("/usr/bin/codesign", "--verify", "--strict", "--deep", app)
+            data = root / "Brume-User-Data"
+            daemon = app / "Contents/MacOS/Tor/tor"
+            profile = root / "profile"
+            profile.mkdir(mode=0o700)
+            command = ["/usr/bin/arch", f"-{args.arch}"] if args.arch else []
+            command.extend([app / "Contents/MacOS/firefox", "--profile", profile])
         with socket.socket() as port_probe:
             port_probe.bind(("127.0.0.1", 0))
             port = port_probe.getsockname()[1]
@@ -291,15 +324,16 @@ def main():
             prefs += 'user_pref("torbrowser.settings.quickstart.enabled", false);\n'
         (profile / "user.js").write_text(prefs)
         env = {k: v for k, v in os.environ.items() if not k.startswith(("TOR_", "MOZ_"))}
+        if args.linux:
+            runtime = root / "runtime"
+            runtime.mkdir(mode=0o700)
+            env["XDG_RUNTIME_DIR"] = str(runtime)
         with (root / "test.log").open("w") as log:
             process = subprocess.Popen(
                 [
-                    *(["/usr/bin/arch", f"-{args.arch}"] if args.arch else []),
-                    app / "Contents/MacOS/firefox",
+                    *command,
                     "--headless",
                     "--no-remote",
-                    "--profile",
-                    profile,
                     "--marionette",
                     "--remote-allow-system-access",
                 ],
@@ -310,7 +344,7 @@ def main():
             try:
                 browser = Browser(process, port)
                 browser.check_architecture(args.arch)
-                exercise(browser, root, args)
+                exercise(browser, data, daemon, args)
                 browser.command("Marionette:Quit", flags=["eForceQuit"])
             finally:
                 if process.poll() is None:

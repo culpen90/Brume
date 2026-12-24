@@ -126,7 +126,7 @@ def native_identity(contents):
 
 def preferences(data):
     source = (ROOT / "browser/app/profile/000-tor-browser.js").read_text()
-    mac = re.sub(r"#ifdef XP_MACOSX\n(.*?)#else\n.*?#endif", r"\1", source, flags=re.DOTALL)
+    unix = re.sub(r"#ifdef XP_UNIX\n(.*?)#else\n.*?#endif", r"\1", source, flags=re.DOTALL)
     for name in [
         "extensions.torlauncher.socks_port_use_ipc",
         "extensions.torlauncher.control_port_use_ipc",
@@ -135,7 +135,7 @@ def preferences(data):
     ]:
         pattern = rb'pref\("' + re.escape(name.encode()) + rb'", (?:true|false)\);'
         (current,) = re.findall(pattern, data)
-        (modified,) = re.findall(pattern, mac.encode())
+        (modified,) = re.findall(pattern, unix.encode())
         data = replace_count(data, current, modified, 1)
     return data
 
@@ -152,10 +152,13 @@ def localized_branding(data, filename):
 def repack(path, files, browser=False):
     remaining = dict(files)
     temporary = path.with_suffix(".new")
-    with (
-        zipfile.ZipFile(path) as src,
-        zipfile.ZipFile(temporary, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=5) as dest,
-    ):
+    with zipfile.ZipFile(path) as src, zipfile.ZipFile(temporary, "w") as dest:
+        stamp = src.infolist()[0].date_time
+
+        def write(name, data):
+            entry = zipfile.ZipInfo(name, stamp)
+            dest.writestr(entry, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=5)
+
         for name in src.namelist():
             if name in remaining:
                 data = remaining.pop(name).read_bytes()
@@ -165,10 +168,10 @@ def repack(path, files, browser=False):
                 data = preferences(data)
             if browser and name.endswith(("/branding/brand.ftl", "/branding/brand.properties")):
                 data = localized_branding(data, Path(name).name)
-            dest.writestr(name, data)
+            write(name, data)
         for name, asset in remaining.items():
             require(asset.name in {"coast.svg", "bing.svg"}, f"Missing release resource {name}")
-            dest.writestr(name, asset.read_bytes())
+            write(name, asset.read_bytes())
     temporary.replace(path)
 
 
@@ -210,11 +213,15 @@ def resources(res):
     for size in (16, 32, 48, 64, 128, 256):
         files[f"{chrome}/branding/icon{size}.png"] = BRAND / f"default{size}.png"
     repack(res / "browser/omni.ja", files, browser=True)
-    shutil.copyfile(BRAND / "firefox.icns", res / "firefox.icns")
     shutil.copyfile(ROOT / "brume/policies.json", res / "distribution/policies.json")
     shutil.copyfile(ROOT / "brume/SOURCES.md", res / "Brume-Sources.md")
     ini = res / "application.ini"
     ini.write_text(ini.read_text().replace("=Tor Browser\n", "=Brume\n"))
+
+
+def mac_resources(res):
+    resources(res)
+    shutil.copyfile(BRAND / "firefox.icns", res / "firefox.icns")
     strings = res / "en.lproj/InfoPlist.strings"
     text = strings.read_text(encoding="utf-16")
     strings.write_text(text.replace("Tor Browser", "Brume"), encoding="utf-16")
@@ -325,7 +332,7 @@ def build(image, identity, archive):
             run("/usr/bin/ditto", "--norsrc", original, staging)
         contents = staging / "Contents"
         metadata(contents)
-        resources(contents / "Resources")
+        mac_resources(contents / "Resources")
         native_identity(contents)
         sign_app(staging, identity)
         if archive:

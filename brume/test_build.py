@@ -1,4 +1,4 @@
-"""Offline checks for the Mac build and the Tor Browser sources it ships."""
+"""Offline checks for Brume resources and the Mac build."""
 
 import json
 import mmap
@@ -24,66 +24,14 @@ from build import (
 )
 
 
-class BrumeTests(unittest.TestCase):
+class ResourceChecks:
     @classmethod
-    def setUpClass(cls):
-        cls.app = Path(os.environ.get("BRUME_TEST_APP", BUILD / "Brume.app"))
-        cls.contents = cls.app / "Contents"
-        cls.resources = cls.contents / "Resources"
-        cls.toolkit = ZipFile(cls.resources / "omni.ja")
-        cls.browser = ZipFile(cls.resources / "browser/omni.ja")
-
-    @classmethod
-    def tearDownClass(cls):
-        cls.browser.close()
-        cls.toolkit.close()
-
-    def test_application(self):
-        info = plistlib.loads((self.contents / "Info.plist").read_bytes())
-        self.assertEqual(info["CFBundleIdentifier"], IDENTIFIER)
-        self.assertEqual(info["CFBundleName"], "Brume")
-        self.assertEqual(info["CFBundleShortVersionString"], APP_VERSION)
-        self.assertEqual(info["CFBundleVersion"], APP_VERSION)
-        self.assertEqual(info["BrumeBaseVersion"], VERSION)
-        self.assertEqual(info["LSMinimumSystemVersion"], MIN_MACOS)
-        self.assertFalse((self.contents / "CodeResources").exists())
-        self.assertEqual(
-            json.loads((self.resources / "tbb_version.json").read_bytes())["version"], VERSION
-        )
-        self.assertEqual(
-            (self.resources / "firefox.icns").read_bytes(), (BRAND / "firefox.icns").read_bytes()
-        )
-        policy = json.loads((self.resources / "distribution/policies.json").read_bytes())
-        self.assertEqual(policy, {"policies": {"DisableAppUpdate": True}})
-        subprocess.run(
-            ["/usr/bin/codesign", "--verify", "--deep", "--strict", self.app], check=True
-        )
-
-    def test_universal_libraries_and_helpers(self):
-        mac = self.contents / "MacOS"
-        expected = {value.hex() for value in library_hashes(self.contents)}
-        for target in [
-            self.app,
-            mac / "plugin-container.app",
-            mac / "gpu-helper.app",
-            mac / "media-plugin-helper.app",
-        ]:
-            for arch in ("arm64", "x86_64"):
-                with self.subTest(app=target.name, cpu=arch):
-                    info = subprocess.check_output(
-                        ["/usr/bin/codesign", "-d", "--arch", arch, "-vvvvv", target],
-                        stderr=subprocess.STDOUT,
-                        text=True,
-                    )
-                    self.assertIn("runtime)", info)
-                    self.assertIn("Has Library Load Constraints", info)
-                    self.assertIn("[Key] is-sip-protected", info)
-                    self.assertEqual(set(re.findall(r"\[Data\] ([a-f0-9]{40})", info)), expected)
-        tor = mac / "Tor"
-        for file in [tor / "tor", *tor.glob("*.dylib"), *tor.glob("PluggableTransports/*")]:
-            with self.subTest(binary=file.name):
-                archs = subprocess.check_output(["/usr/bin/lipo", "-archs", file], text=True)
-                self.assertEqual(set(archs.split()), {"arm64", "x86_64"})
+    def open_resources(cls, resources):
+        cls.resources = resources
+        cls.toolkit = ZipFile(resources / "omni.ja")
+        cls.addClassCleanup(cls.toolkit.close)
+        cls.browser = ZipFile(resources / "browser/omni.ja")
+        cls.addClassCleanup(cls.browser.close)
 
     def test_release_identity(self):
         source = self.resources / "Brume-Sources.md"
@@ -160,7 +108,64 @@ class BrumeTests(unittest.TestCase):
             "browser.search.suggest.enabled.private": "false",
         }.items():
             self.assertIn(f'pref("{name}", {value});', prefs)
+
+    def test_update_policy(self):
+        policy = json.loads((self.resources / "distribution/policies.json").read_bytes())
+        self.assertEqual(policy, {"policies": {"DisableAppUpdate": True}})
+
+
+class BrumeTests(ResourceChecks, unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = Path(os.environ.get("BRUME_TEST_APP", BUILD / "Brume.app"))
+        cls.contents = cls.app / "Contents"
+        cls.open_resources(cls.contents / "Resources")
+
+    def test_application(self):
+        info = plistlib.loads((self.contents / "Info.plist").read_bytes())
+        self.assertEqual(info["CFBundleIdentifier"], IDENTIFIER)
+        self.assertEqual(info["CFBundleName"], "Brume")
+        self.assertEqual(info["CFBundleShortVersionString"], APP_VERSION)
+        self.assertEqual(info["CFBundleVersion"], APP_VERSION)
+        self.assertEqual(info["BrumeBaseVersion"], VERSION)
+        self.assertEqual(info["LSMinimumSystemVersion"], MIN_MACOS)
+        self.assertFalse((self.contents / "CodeResources").exists())
+        self.assertEqual(
+            json.loads((self.resources / "tbb_version.json").read_bytes())["version"], VERSION
+        )
+        self.assertEqual(
+            (self.resources / "firefox.icns").read_bytes(), (BRAND / "firefox.icns").read_bytes()
+        )
         self.assertTrue((self.contents / "MacOS/Tor/tor").is_file())
+        subprocess.run(
+            ["/usr/bin/codesign", "--verify", "--deep", "--strict", self.app], check=True
+        )
+
+    def test_universal_libraries_and_helpers(self):
+        mac = self.contents / "MacOS"
+        expected = {value.hex() for value in library_hashes(self.contents)}
+        for target in [
+            self.app,
+            mac / "plugin-container.app",
+            mac / "gpu-helper.app",
+            mac / "media-plugin-helper.app",
+        ]:
+            for arch in ("arm64", "x86_64"):
+                with self.subTest(app=target.name, cpu=arch):
+                    info = subprocess.check_output(
+                        ["/usr/bin/codesign", "-d", "--arch", arch, "-vvvvv", target],
+                        stderr=subprocess.STDOUT,
+                        text=True,
+                    )
+                    self.assertIn("runtime)", info)
+                    self.assertIn("Has Library Load Constraints", info)
+                    self.assertIn("[Key] is-sip-protected", info)
+                    self.assertEqual(set(re.findall(r"\[Data\] ([a-f0-9]{40})", info)), expected)
+        tor = mac / "Tor"
+        for file in [tor / "tor", *tor.glob("*.dylib"), *tor.glob("PluggableTransports/*")]:
+            with self.subTest(binary=file.name):
+                archs = subprocess.check_output(["/usr/bin/lipo", "-archs", file], text=True)
+                self.assertEqual(set(archs.split()), {"arm64", "x86_64"})
 
     def test_profile_isolation(self):
         with (
