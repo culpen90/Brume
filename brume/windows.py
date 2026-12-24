@@ -44,6 +44,7 @@ SOURCES = (
     "brume/windows.rc",
     "brume/windows.nsi",
     "brume/start-brume.c",
+    "brume/tor.exe.manifest",
     "brume/smoke.py",
     "brume/test_build.py",
     "brume/test_windows.py",
@@ -221,6 +222,7 @@ def customize(bundle, arch):
     browser = bundle / "Browser"
     resources(browser, windows=True)
     (browser / "TorBrowser/Data/Tor").mkdir(exist_ok=True)
+    shutil.copyfile(ROOT / "brume/tor.exe.manifest", browser / "TorBrowser/Tor/tor.exe.manifest")
     frames = icons(bundle.parent, browser)
     native_identity(browser / "firefox.exe", frames, arch)
     launcher(bundle, arch)

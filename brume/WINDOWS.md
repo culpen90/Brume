@@ -29,6 +29,10 @@ before moving the folder. Recreate any shortcuts after moving it.
 Brume starts its own Tor client on the local computer using ports 9250
 and 9251. It leaves Windows proxy settings alone. Run one copy at a time.
 If a connection fails, check for another running copy before retrying.
+Keep `tor.exe.manifest` beside `tor.exe` so Tor can read international
+folder names. Windows 10 versions before 1903 lack
+[per-app UTF-8 support](https://learn.microsoft.com/en-us/windows/apps/design/globalizing/use-utf8-code-page).
+On those systems, use a folder path with basic Latin characters.
 
 Bing sees the search terms you submit and the Tor exit address. Signing in
 or entering personal details may identify you. For sensitive browsing use
@@ -42,5 +46,6 @@ starts with a new profile. Export any bookmarks you need before removing
 the old version. To uninstall, close Brume, remove any shortcuts and delete
 the folder. This also deletes the profile inside it.
 
-See [the build guide](Source/brume/README.md), [source notices](Browser/Brume-Sources.md)
-and [component licenses](Browser/TorBrowser/Docs/Licenses/).
+In the extracted folder, see `Source\brume\README.md` for the build guide,
+`Browser\Brume-Sources.md` for source notices and
+`Browser\TorBrowser\Docs\Licenses` for component licenses.

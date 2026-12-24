@@ -164,6 +164,34 @@ class WindowsTests(ResourceChecks, unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "checksum"):
             release(self.arch, wrong, self.root)
 
+    def test_tor_path_encoding(self):
+        tor = self.resources / "TorBrowser/Tor"
+        manifest = (tor / "tor.exe.manifest").read_bytes()
+        self.assertEqual(manifest, (ROOT / "brume/tor.exe.manifest").read_bytes())
+        self.assertIn(b">UTF-8</activeCodePage>", manifest)
+        if sys.platform == "win32":
+            with tempfile.TemporaryDirectory(dir=self.root, prefix="Tor 漢字 ") as data:
+                config = Path(data) / "torrc"
+                config.touch()
+                subprocess.run(
+                    [
+                        tor / "tor.exe",
+                        "--verify-config",
+                        "-f",
+                        config,
+                        "--defaults-torrc",
+                        tor / "torrc-defaults",
+                        "DataDirectory",
+                        data,
+                        "DisableNetwork",
+                        "1",
+                    ],
+                    cwd=self.resources,
+                    check=True,
+                    timeout=30,
+                    stdout=subprocess.PIPE,
+                )
+
     def test_installer(self):
         if self.zip_only:
             self.skipTest("ZIP-only build")
