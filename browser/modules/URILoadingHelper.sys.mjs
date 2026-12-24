@@ -485,6 +485,10 @@ export const URILoadingHelper = {
       ];
       if (
         homeURLs.includes(url) ||
+        (params.triggeringPrincipal?.isSystemPrincipal &&
+          !params.postData &&
+          ["current", "tab", "tabshifted", "window"].includes(where) &&
+          /^https?:\/\//i.test(url)) ||
         (url === "about:newtab" &&
           Services.prefs.getBoolPref("browser.newtabpage.enabled", false))
       ) {

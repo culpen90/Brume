@@ -1,187 +1,96 @@
 <!doctype html>
-
-<html>
+<html lang="en">
   <head>
+    <meta charset="utf-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src chrome:; object-src 'none'"
+      content="default-src 'none'; style-src chrome:; img-src chrome:; script-src chrome:; form-action https://www.bing.com; base-uri 'none'; object-src 'none'"
     />
-    <title data-l10n-id="newtab-page-title"></title>
-    <link
-      rel="icon"
-      type="image/png"
-      href="chrome://branding/content/icon32.png"
-    />
-    <!-- We need common.css to get styling for the moz-toggle. -->
-    <link rel="stylesheet" href="chrome://global/skin/in-content/common.css" />
-    <link
-      rel="stylesheet"
-      href="chrome://browser/content/abouttor/aboutTor.css"
-    />
-
-    <link rel="localization" href="browser/newtab/newtab.ftl" />
-    <link rel="localization" href="toolkit/global/tor-browser.ftl" />
-
-    <script
-      type="module"
-      src="chrome://global/content/elements/moz-button.mjs"
-    ></script>
-    <script
-      type="module"
-      src="chrome://global/content/elements/moz-toggle.mjs"
-    ></script>
-    <script src="chrome://browser/content/abouttor/aboutTor.js"></script>
+    <meta name="referrer" content="no-referrer" />
+    <title>Brume</title>
+    <link rel="icon" href="chrome://branding/content/icon32.png" />
+    <link rel="stylesheet" href="chrome://browser/content/abouttor/aboutTor.css" />
+    <script defer src="chrome://browser/content/abouttor/aboutTor.js"></script>
   </head>
-  <body class="onion-pattern-background">
-    <!-- Year End Campaign (YEC). -->
-    <article id="yec-banner" aria-labelledby="yec-heading">
-      <img
-        id="yec-image"
-        alt=""
-        src="chrome://browser/content/abouttor/yec-2026.svg"
-      />
-      <h2 id="yec-heading" data-l10n-id="yec-2026-heading"></h2>
-      <p id="yec-body" data-l10n-id="yec-2026-body"></p>
-      <p id="yec-matching" hidden="hidden"></p>
-      <a id="yec-donate-link" target="_blank">
-        <span data-l10n-id="yec-donate-button"></span>
-        <img
-          id="yec-donate-icon"
-          alt=""
-          src="chrome://browser/content/abouttor/yec-heart.svg"
-        />
+  <body>
+    <header>
+      <button id="about" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 11v5m0-9v.5" />
+        </svg>
+        About Brume
+      </button>
+      <a href="https://check.torproject.org/" target="_blank" rel="noreferrer">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 2.5 20 6v5.5c0 5-4.7 8.7-8 10-3.3-1.3-8-5-8-10V6Z" />
+          <path d="m8.7 11.7 2.2 2.2 4.7-4.7" />
+        </svg>
+        Check Tor
+        <svg class="external" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M3 13 13 3M4 3h9v9" />
+        </svg>
       </a>
-      <moz-button
-        id="yec-close"
-        type="icon ghost"
-        size="16"
-        iconSrc="chrome://global/skin/icons/close.svg"
-        data-l10n-id="yec-close-button"
-      ></moz-button>
-    </article>
-    <h1>
-      <img
-        id="tor-browser-logo"
-        alt=""
-        src="chrome://branding/content/about-logo.svg"
-      />
-      <span
-        id="tor-browser-home-heading-stable"
-        data-l10n-id="tor-browser-home-heading-stable"
-      ></span>
-      <span
-        id="tor-browser-home-heading-testing"
-        data-l10n-id="tor-browser-home-heading-testing"
-      ></span>
-    </h1>
-    <p id="tor-check" class="tor-home-box">
-      <img
-        id="tor-check-icon"
-        alt=""
-        src="chrome://global/skin/icons/info.svg"
-      />
-      <span data-l10n-id="tor-browser-home-tor-check-warning">
-        <a
-          data-l10n-name="tor-check-link"
-          href="https://check.torproject.org/"
-          target="_blank"
-        ></a>
-      </span>
-    </p>
-    <form id="search-form" method="get" rel="noreferrer">
-      <img
-        id="dax-logo"
-        alt=""
-        src="chrome://browser/content/abouttor/dax-logo.svg"
-      />
-      <input
-        id="search-input"
-        name="q"
-        autocomplete="off"
-        type="text"
-        data-l10n-id="tor-browser-home-duck-duck-go-input"
-      />
-      <moz-toggle
-        id="onionize-toggle"
-        label-align-before=""
-        data-l10n-id="tor-browser-home-onionize-toggle"
-        data-l10n-attrs="label"
-      ></moz-toggle>
-    </form>
-    <p id="home-message-updated" class="home-message">
-      <img
-        class="message-emoji"
-        alt=""
-        src="chrome://browser/content/abouttor/2728-sparkles.svg"
-      />
-      <span>
-        <a data-l10n-name="update-link" target="_blank"></a>
-      </span>
-    </p>
-    <p class="home-message home-message-rotating-stable">
-      <span data-l10n-id="tor-browser-home-message-introduction"></span>
-    </p>
-    <p class="home-message home-message-rotating-stable">
-      <img
-        class="message-emoji"
-        alt=""
-        src="chrome://browser/content/abouttor/2764-red-heart.svg"
-      />
-      <span data-l10n-id="tor-browser-home-message-donate">
-        <a
-          data-l10n-name="donate-link"
-          href="https://donate.torproject.org"
-          target="_blank"
-        ></a>
-      </span>
-    </p>
-    <p class="home-message home-message-rotating-stable">
-      <img
-        class="message-emoji"
-        alt=""
-        src="chrome://browser/content/abouttor/1f4e3-megaphone.svg"
-      />
-      <span data-l10n-id="tor-browser-home-message-news">
-        <a
-          data-l10n-name="news-link"
-          href="https://newsletter.torproject.org"
-          target="_blank"
-        ></a>
-      </span>
-    </p>
-    <p class="home-message home-message-rotating-testing">
-      <img
-        class="message-emoji"
-        alt=""
-        src="chrome://browser/content/abouttor/26a1-high-voltage.svg"
-      />
-      <span data-l10n-id="tor-browser-home-message-testing">
-        <a
-          data-l10n-name="learn-more-link"
-          href="https://community.torproject.org/user-research/become-tester/"
-          target="_blank"
-        ></a>
-      </span>
-    </p>
-    <!-- Survey element, initially used for tor-browser#43504. -->
-    <article id="survey" class="tor-home-box" aria-labelledby="survey-heading">
-      <img
-        id="survey-icon"
-        alt=""
-        src="chrome://browser/content/abouttor/1f44b-waving-hand.svg"
-      />
-      <h2 id="survey-heading"></h2>
-      <p id="survey-body"></p>
-      <div id="survey-buttons">
-        <button id="survey-launch" class="primary"></button>
-        <button id="survey-dismiss"></button>
-      </div>
-      <moz-button
-        id="survey-close"
-        type="icon ghost"
-        size="16"
-        iconSrc="chrome://global/skin/icons/close.svg"
-      ></moz-button>
-    </article>
+    </header>
+    <main>
+      <h1>
+        <img alt="" src="chrome://branding/content/about-logo.svg" />
+        Brume
+      </h1>
+      <form
+        id="search-form"
+        role="search"
+        action="https://www.bing.com/search"
+        method="get"
+        rel="noreferrer"
+      >
+        <img src="chrome://global/content/search/bing.svg" alt="" />
+        <input
+          id="search-input"
+          name="q"
+          type="search"
+          placeholder="Search Bing"
+          aria-label="Search Bing"
+          autocomplete="off"
+          spellcheck="false"
+          required
+          dir="auto"
+        />
+        <button type="submit" aria-label="Search">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 12h16m-7-7 7 7-7 7" />
+          </svg>
+        </button>
+      </form>
+      <p id="note">Bing receives your search through the Tor network.</p>
+      <p id="warning" role="alert" hidden>
+        Tor connection management is off. Check Tor before browsing.
+      </p>
+    </main>
+    <dialog aria-labelledby="about-title">
+      <form method="dialog">
+        <button aria-label="Close" autofocus>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
+      </form>
+      <h2 id="about-title">About Brume</h2>
+      <p>
+        Brume is an independent fork of Tor Browser. It uses Bing for searches
+        from this page and by default in the address bar.
+      </p>
+      <p>
+        Bing can see the words you submit. Signing in or including personal
+        details can identify you, even when you use Tor.
+      </p>
+      <p>
+        This local build needs manual updates. Check for new Tor Browser
+        releases and rebuild Brume to get security fixes.
+      </p>
+      <a href="https://www.torproject.org/download/" target="_blank" rel="noreferrer">
+        Check the latest release
+      </a>
+    </dialog>
   </body>
 </html>

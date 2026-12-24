@@ -1,6 +1,24 @@
 [
   {
     "base": {
+      "aliases": ["bing"],
+      "classification": "general",
+      "name": "Bing",
+      "urls": {
+        "search": {
+          "base": "https://www.bing.com/search",
+          "params": [],
+          "searchTermParamName": "q"
+        }
+      }
+    },
+    "id": "9bb4377f-80b3-47af-968a-0ab049ba1930",
+    "identifier": "bing",
+    "recordType": "engine",
+    "variants": [{ "environment": { "allRegionsAndLocales": true } }]
+  },
+  {
+    "base": {
       "aliases": ["duckduckgo", "ddg"],
       "classification": "general",
       "name": "DuckDuckGo",
@@ -109,8 +127,8 @@
   },
   {
     "recordType": "defaultEngines",
-    "globalDefault": "ddg",
-    "globalDefaultPrivate": "ddg"
+    "globalDefault": "bing",
+    "globalDefaultPrivate": "bing"
   },
   {
     "recordType": "engineOrders",
@@ -118,6 +136,7 @@
       {
         "environment": { "allRegionsAndLocales": true },
         "order": [
+          "bing",
           "ddg",
           "ddg-noai",
           "ddg-onion",

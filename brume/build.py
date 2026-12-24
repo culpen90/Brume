@@ -1,0 +1,299 @@
+#!/usr/bin/env python3
+"""Assemble the Mac fork from edited sources and pinned Tor Browser artifacts."""
+
+import argparse
+import contextlib
+import hashlib
+import plistlib
+import re
+import shutil
+import subprocess
+import tempfile
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "obj-brume"
+BUILD = Path.home() / "Library/Caches/local.brume.browser/build"
+BRAND = ROOT / "browser/branding/tb-release"
+HOME = ROOT / "browser/components/abouttor/content"
+SEARCH = ROOT / "toolkit/components/search/content"
+VERSION = "16.0.4"
+REVISION = "a2bc39eae8c51682d01c390fee3991c097e76e17"
+SHA256 = "9c545d60f154ee33f84d293edb026af053a1ed4ef74a5d6a3d5f0b7e479c7ca1"
+DMG = f"tor-browser-macos-{VERSION}.dmg"
+IDENTIFIER = "local.brume.browser"
+REQUIREMENT = (
+    'anchor apple generic and identifier "org.torproject.torbrowser" '
+    'and certificate leaf[subject.OU] = "MADPSAYN6T"'
+)
+
+
+def run(*args):
+    subprocess.run(args, check=True)
+
+
+def require(condition, reason):
+    if not condition:
+        raise RuntimeError(reason)
+
+
+def checksum(path):
+    with path.open("rb") as stream:
+        digest = hashlib.sha256()
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+        return digest.hexdigest()
+
+
+@contextlib.contextmanager
+def release(image):
+    if image is None:
+        image = OUT / DMG
+        if not image.is_file():
+            with tempfile.TemporaryDirectory(dir=OUT) as work:
+                download = Path(work) / DMG
+                run(
+                    "/usr/bin/curl",
+                    "--proto",
+                    "=https",
+                    "--proto-redir",
+                    "=https",
+                    "-fsSL",
+                    "--retry",
+                    "3",
+                    "--max-time",
+                    "900",
+                    "-o",
+                    download,
+                    f"https://dist.torproject.org/torbrowser/{VERSION}/{DMG}",
+                )
+                require(checksum(download) == SHA256, "Unexpected download checksum")
+                download.replace(image)
+    require(checksum(image) == SHA256, "Unexpected Tor Browser disk image")
+    with tempfile.TemporaryDirectory(dir=OUT) as mount:
+        run(
+            "/usr/bin/hdiutil",
+            "attach",
+            "-quiet",
+            "-readonly",
+            "-nobrowse",
+            "-mountpoint",
+            mount,
+            image,
+        )
+        try:
+            original = Path(mount) / "Tor Browser.app"
+            run(
+                "/usr/bin/codesign", "--verify", "--deep", "--strict", "-R=" + REQUIREMENT, original
+            )
+            ini = (original / "Contents/Resources/application.ini").read_text()
+            require(f"SourceStamp={REVISION}\n" in ini, "Source and app do not match")
+            yield original
+        finally:
+            run("/usr/bin/hdiutil", "detach", "-quiet", mount)
+
+
+def replace_count(data, old, new, count):
+    require(data.count(old) == count, f"Unexpected number of occurrences of {old!r}")
+    return data.replace(old, new)
+
+
+def native_identity(contents):
+    # The release has a system and a portable data path in each architecture.
+    source = (ROOT / "toolkit/xre/nsXREDirProvider.cpp").read_text()
+    portable = (ROOT / "mozconfig-macos").read_text()
+    folder = re.search(r"--with-relative-data-dir=\.\./([\w-]+)/Browser", portable)[1]
+    require(f'AppendNative("{folder}"_ns)' in source, "Profile location mismatch")
+    old = b"TorBrowser-Data"
+    new = folder.encode("ascii")
+    require(len(new) == len(old) and new != old, "Invalid profile folder")
+    xul = contents / "MacOS/XUL"
+    data = xul.read_bytes()
+    for prefix, suffix in [(b"\0", b"\0Browser\0"), (b"../", b"/Browser\0")]:
+        data = replace_count(data, prefix + old + suffix, prefix + new + suffix, 2)
+    require(old not in data, "Unexpected shared profile reference")
+    xul.write_bytes(data)
+    del data
+    exe = contents / "MacOS/firefox"
+    old_name = b"\0Firefox\0Tor Browser\0"
+    new_name = b"\0Firefox\0Brume\0".ljust(len(old_name), b"\0")
+    exe.write_bytes(replace_count(exe.read_bytes(), old_name, new_name, 2))
+
+
+def preferences(data):
+    source = (ROOT / "browser/app/profile/000-tor-browser.js").read_text()
+    mac = re.sub(r"#ifdef XP_MACOSX\n(.*?)#else\n.*?#endif", r"\1", source, flags=re.DOTALL)
+    for name in [
+        "extensions.torlauncher.socks_port_use_ipc",
+        "extensions.torlauncher.control_port_use_ipc",
+        "torbrowser.settings.quickstart.enabled",
+        "extensions.torlauncher.prompt_at_startup",
+    ]:
+        pattern = rb'pref\("' + re.escape(name.encode()) + rb'", (?:true|false)\);'
+        (current,) = re.findall(pattern, data)
+        (modified,) = re.findall(pattern, mac.encode())
+        data = replace_count(data, current, modified, 1)
+    return data
+
+
+def localized_branding(data, filename):
+    text = data.decode()
+    for line in (BRAND / "locales/en-US" / filename).read_text().splitlines():
+        if line.startswith(("brand", "-brand-", "-vendor-")) and "=" in line:
+            key = line.split("=")[0].strip()
+            text = re.sub(rf"^{key}\s*=.*$", line, text, flags=re.MULTILINE)
+    return text.encode()
+
+
+def repack(path, files, browser=False):
+    remaining = dict(files)
+    temporary = path.with_suffix(".new")
+    with (
+        zipfile.ZipFile(path) as src,
+        zipfile.ZipFile(temporary, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=5) as dest,
+    ):
+        for name in src.namelist():
+            if name in remaining:
+                data = remaining.pop(name).read_bytes()
+            else:
+                data = src.read(name)
+            if browser and name == "defaults/preferences/000-tor-browser.js":
+                data = preferences(data)
+            if browser and name.endswith(("/branding/brand.ftl", "/branding/brand.properties")):
+                data = localized_branding(data, Path(name).name)
+            dest.writestr(name, data)
+        for name, asset in remaining.items():
+            require(asset.name in {"coast.svg", "bing.svg"}, f"Missing release resource {name}")
+            dest.writestr(name, asset.read_bytes())
+    temporary.replace(path)
+
+
+def resources(res):
+    search = {
+        f"chrome/toolkit/content/global/search/{item}": SEARCH / item
+        for item in [
+            "base-browser-search-engine-icons.json",
+            "base-browser-search-engines.json",
+            "bing.svg",
+        ]
+    }
+    search["chrome/torbutton/locale/en-US/settings.properties"] = (
+        ROOT / "toolkit/torbutton/chrome/locale/en-US/settings.properties"
+    )
+    search["moz-src/browser/components/torconnect/TorConnectChild.sys.mjs"] = (
+        ROOT / "browser/components/torconnect/TorConnectChild.sys.mjs"
+    )
+    repack(res / "omni.ja", search)
+    chrome = "chrome/browser/content"
+    files = {
+        f"{chrome}/browser/abouttor/{item}": HOME / item
+        for item in ["aboutTor.css", "aboutTor.html", "aboutTor.js", "coast.svg"]
+    }
+    files[f"{chrome}/browser/torconnect/aboutTorConnect.css"] = (
+        ROOT / "browser/components/torconnect/content/aboutTorConnect.css"
+    )
+    files["modules/URILoadingHelper.sys.mjs"] = ROOT / "browser/modules/URILoadingHelper.sys.mjs"
+    for item in [
+        "about-logo.svg",
+        "about-logo-small.svg",
+        "about-wordmark.svg",
+        "about-logo.png",
+        "about-logo@2x.png",
+        "aboutDialog.css",
+    ]:
+        files[f"{chrome}/branding/{item}"] = BRAND / "content" / item
+    for size in (16, 32, 48, 64, 128, 256):
+        files[f"{chrome}/branding/icon{size}.png"] = BRAND / f"default{size}.png"
+    repack(res / "browser/omni.ja", files, browser=True)
+    shutil.copyfile(BRAND / "firefox.icns", res / "firefox.icns")
+    shutil.copyfile(ROOT / "brume/policies.json", res / "distribution/policies.json")
+    ini = res / "application.ini"
+    ini.write_text(ini.read_text().replace("=Tor Browser\n", "=Brume\n"))
+    strings = res / "en.lproj/InfoPlist.strings"
+    text = strings.read_text(encoding="utf-16")
+    strings.write_text(text.replace("Tor Browser", "Brume"), encoding="utf-16")
+
+
+def metadata(contents):
+    info = contents / "Info.plist"
+    plist = plistlib.loads(info.read_bytes())
+    for key, value in plist.items():
+        if isinstance(value, str) and key != "NSHumanReadableCopyright":
+            plist[key] = value.replace("Tor Browser", "Brume")
+    plist["CFBundleIdentifier"] = IDENTIFIER
+    plist["CFBundleDisplayName"] = "Brume"
+    plist.pop("SMPrivilegedExecutables", None)
+    info.write_bytes(plistlib.dumps(plist))
+
+
+def sign_app(staging, identity):
+    contents = staging / "Contents"
+    mac = contents / "MacOS"
+    child = mac / "plugin-container.app"
+    targets = [
+        mac / "XUL",
+        *sorted(mac.glob("*.dylib")),
+        contents / "Frameworks/ChannelPrefs.framework",
+        child,
+        mac / "gpu-helper.app",
+        mac / "media-plugin-helper.app",
+        staging,
+    ]
+    for target in targets:
+        run(
+            "/usr/bin/codesign",
+            "--force",
+            "--sign",
+            identity,
+            "--timestamp=none",
+            "--options",
+            "runtime",
+            "--preserve-metadata=entitlements",
+            target,
+        )
+    run("/usr/bin/codesign", "--verify", "--deep", "--strict", staging)
+
+
+def build(image, identity, archive):
+    OUT.mkdir(exist_ok=True)
+    BUILD.mkdir(mode=0o700, parents=True, exist_ok=True)
+    app = BUILD / "Brume.app"
+    with tempfile.TemporaryDirectory(dir=BUILD) as tmp:
+        staging = Path(tmp) / app.name
+        with release(image) as original:
+            print("Verified upstream checksum, signing identity and source revision.", flush=True)
+            run("/usr/bin/ditto", "--norsrc", original, staging)
+        contents = staging / "Contents"
+        metadata(contents)
+        resources(contents / "Resources")
+        native_identity(contents)
+        sign_app(staging, identity)
+        if archive:
+            result = Path(tmp) / f"Brume-{VERSION}-macOS.zip"
+            run("/usr/bin/ditto", "-c", "-k", "--keepParent", staging, result)
+            result.replace(OUT / result.name)
+            print(OUT / result.name)
+        if app.exists():
+            require(
+                plistlib.loads((app / "Contents/Info.plist").read_bytes())["CFBundleIdentifier"]
+                == IDENTIFIER,
+                "Unexpected output app",
+            )
+            app.rename(Path(tmp) / "previous.app")
+        staging.rename(app)
+        run("/usr/bin/codesign", "--verify", "--deep", "--strict", app)
+    print(app)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dmg", type=Path, help="Use an already downloaded official image")
+    parser.add_argument(
+        "--identity",
+        default="Apple Development",
+        help="Mac development signing identity shared by the app and its helpers",
+    )
+    parser.add_argument("--zip", action="store_true", help="Also write a ZIP to obj-brume")
+    args = parser.parse_args()
+    build(args.dmg, args.identity, args.zip)

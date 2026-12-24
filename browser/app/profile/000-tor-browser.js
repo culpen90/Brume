@@ -76,7 +76,7 @@ pref("browser.shell.checkDefaultBrowser", false);
 // Tor connection setting preferences.
 // See TorSettings.sys.mjs for more information.
 
-pref("torbrowser.settings.quickstart.enabled", false);
+pref("torbrowser.settings.quickstart.enabled", true);
 pref("torbrowser.settings.bridges.enabled", false);
 // TorBridgeSource. Initially TorBridgeSource.Invalid = -1.
 pref("torbrowser.settings.bridges.source", -1);
@@ -101,7 +101,7 @@ pref("torbrowser.settings.firewall.allowed_ports", "");
 // Formerly tor-launcher defaults
 
 pref("extensions.torlauncher.start_tor", true);
-pref("extensions.torlauncher.prompt_at_startup", true);
+pref("extensions.torlauncher.prompt_at_startup", false);
 
 pref("extensions.torlauncher.max_tor_log_entries", 1000);
 
@@ -113,7 +113,11 @@ pref("extensions.torlauncher.max_tor_log_entries", 1000);
 // it is handled like torrc_path (see below).
 pref("extensions.torlauncher.control_host", "127.0.0.1");
 pref("extensions.torlauncher.control_port", 9151);
+#ifdef XP_MACOSX
+pref("extensions.torlauncher.control_port_use_ipc", true);
+#else
 pref("extensions.torlauncher.control_port_use_ipc", false);
+#endif
 pref("extensions.torlauncher.control_ipc_path", "");
 
 // By default, Tor Launcher configures a TCP listener for the Tor
@@ -125,7 +129,11 @@ pref("extensions.torlauncher.control_ipc_path", "");
 // it is handled like torrc_path (see below).
 // Modify socks_port_flags to use a different set of SocksPort flags (but be
 // careful).
+#ifdef XP_MACOSX
+pref("extensions.torlauncher.socks_port_use_ipc", true);
+#else
 pref("extensions.torlauncher.socks_port_use_ipc", false);
+#endif
 pref("extensions.torlauncher.socks_ipc_path", "");
 pref("extensions.torlauncher.socks_port_flags", "ExtendedErrors IPv6Traffic PreferIPv6 KeepAliveIsolateSOCKSAuth");
 
@@ -135,8 +143,8 @@ pref("extensions.torlauncher.socks_port_flags", "ExtendedErrors IPv6Traffic Pref
 pref("extensions.torlauncher.tor_path", "");
 
 // The torrc_path and tordatadir_path are relative to the data directory,
-// which is TorBrowser-Data/ if it exists as a sibling of the application
-// directory. If TorBrowser-Data/ does not exist, these paths are relative
+// which is Brume-User-Data/ if it exists as a sibling of the application
+// directory. If Brume-User-Data/ does not exist, these paths are relative
 // to the TorBrowser/ directory within the application directory.
 pref("extensions.torlauncher.torrc_path", "");
 pref("extensions.torlauncher.tordatadir_path", "");

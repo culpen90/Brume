@@ -1,6 +1,28 @@
 /* Copyright (c) 2021, The Tor Project, Inc. */
 
-@import url("chrome://global/skin/onion-pattern.css");
+:root {
+  --onion-pattern-height: 150px;
+}
+
+@media (forced-colors: none) {
+  :root {
+    color-scheme: dark;
+    --background-color-canvas: #0b2031;
+    --text-color: #f2fffc;
+    --color-accent-primary: #8bead1;
+  }
+
+  body.onion-pattern-background {
+    background: linear-gradient(#0b2031 0%, #0b2031b5 52%, transparent 80%),
+      url("chrome://browser/content/abouttor/coast.svg") center bottom / 100% 100% no-repeat;
+    color: var(--text-color);
+  }
+
+  body:has(.show-stage[data-stage-name="ProviderStopped"]),
+  body:has(#breadcrumbs:not(.hide-breadcrumbs)) {
+    background: #0b2031;
+  }
+}
 
 body:not(.loaded) {
   /* Keep blank whilst loading. */
@@ -120,7 +142,7 @@ body {
 
 :root {
   --progressbar-shadow-start: rgba(255, 255, 255, 0.7);
-  --progressbar-gradient: linear-gradient(90deg, #fc00ff 0%, #00dbde 50%, #fc00ff 100%);
+  --progressbar-gradient: linear-gradient(90deg, #2998a6 0%, #a5ffe5 50%, #2998a6 100%);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -220,7 +242,7 @@ body {
   width: 52px;
   height: 52px;
   margin-inline-end: var(--space-xlarge);
-  content: url("chrome://browser/content/torconnect/tor-connect.svg");
+  content: url("chrome://branding/content/about-logo.svg");
   -moz-context-properties: stroke, fill;
   fill: var(--icon-color);
   stroke: var(--icon-color);

@@ -1,4 +1,7 @@
 {
+  "bing": [
+    { "url": "chrome://global/content/search/bing.svg", "imageSize": 32 }
+  ],
   "ddg": [
     { "url": "chrome://global/content/search/duckduckgo.ico", "imageSize": 32 }
   ],

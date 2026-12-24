@@ -1356,7 +1356,7 @@ nsresult nsXREDirProvider::GetUserDataDirectoryHome(nsIFile** aFile,
 
 #  if defined(TOR_BROWSER)
   {
-    nsresult rv = dirFileMac->AppendNative("TorBrowser-Data"_ns);
+    nsresult rv = dirFileMac->AppendNative("Brume-User-Data"_ns);
     NS_ENSURE_SUCCESS(rv, rv);
     rv = dirFileMac->AppendNative("Browser"_ns);
     NS_ENSURE_SUCCESS(rv, rv);

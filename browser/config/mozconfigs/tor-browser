@@ -5,7 +5,7 @@
 # for example.
 # We customize it in tor-browser-build because we include the channel name, just
 # like Firefox does.
-# export MOZ_APP_REMOTINGNAME="Tor Browser"
+export MOZ_APP_REMOTINGNAME="Brume"
 
 ac_add_options --with-relative-data-dir=TorBrowser/Data/Browser
 # This is not needed with the relative data directory, but it is when you

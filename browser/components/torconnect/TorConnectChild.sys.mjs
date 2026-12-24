@@ -29,6 +29,8 @@ export class TorConnectChild extends RemotePageChild {
     }
     this.#redirected = true;
 
+    // URLSearchParams already decodes the outer redirect parameter. Preserve
+    // escapes inside the destination, including Bing's encoded query.
     const redirect = new URLSearchParams(
       URL.parse(this.contentWindow.document.location.href)?.search
     ).get("redirect");
@@ -37,7 +39,7 @@ export class TorConnectChild extends RemotePageChild {
     let replaceURI = "about:tor";
     const url = URL.parse(
       redirect
-        ? decodeURIComponent(redirect)
+        ? redirect
         : // NOTE: We expect no redirect when address is entered manually, or
           // about:torconnect is opened from preferences or urlbar.
           // Go to the home page.
