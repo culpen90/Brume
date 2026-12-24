@@ -1,0 +1,12 @@
+MOZ_SRC_FILES += [
+    "SecurityLevel.sys.mjs",
+    "SecurityLevelNotificationAndroid.sys.mjs",
+]
+
+XPCOM_MANIFESTS += [
+    "components.conf",
+]
+
+EXTRA_COMPONENTS += [
+    "SecurityLevel.manifest",
+]

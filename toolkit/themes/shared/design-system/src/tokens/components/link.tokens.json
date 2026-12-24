@@ -1,0 +1,89 @@
+{
+  "color": {
+    "@base": {
+      "value": {
+        "forcedColors": "LinkText",
+        "brand": {
+          "default": "{color.accent.primary.@base}"
+        },
+        "nativeTheme": "LinkText",
+        "platform": {
+          "light": "{color.blue.60}",
+          "dark": "{color.cyan.30}"
+        }
+      }
+    },
+    "hover": {
+      "value": {
+        "forcedColors": "LinkText",
+        "brand": {
+          "default": "{color.accent.primary.hover}"
+        },
+        "platform": {
+          "default": "color-mix(in srgb, black 10%, {link.color.@base})"
+        }
+      }
+    },
+    "active": {
+      "value": {
+        "forcedColors": "ActiveText",
+        "brand": {
+          "default": "{color.accent.primary.active}"
+        },
+        "platform": {
+          "default": "color-mix(in srgb, black 20%, {link.color.@base})"
+        }
+      }
+    },
+    "visited": {
+      "value": {
+        "forcedColors": "VisitedText",
+        "default": "{link.color.@base}"
+      }
+    },
+    "tor": {
+      "light": { "value": "{color.accent.tor.light}" },
+      "dark": { "value": "{color.accent.tor.dark}" },
+      "@base": {
+        "value": {
+          "light": "{link.color.tor.light}",
+          "dark": "{link.color.tor.dark}",
+          "prefersContrast": "{link.color.@base}",
+          "forcedColors": "{link.color.@base}"
+        }
+      },
+      "hover": {
+        "light": { "value": "{color.accent.tor.hover.light}" },
+        "dark": { "value": "{color.accent.tor.hover.dark}" },
+        "@base": {
+          "value": {
+            "light": "{link.color.tor.hover.light}",
+            "dark": "{link.color.tor.hover.dark}",
+            "prefersContrast": "{link.color.hover}",
+            "forcedColors": "{link.color.hover}"
+          }
+        }
+      },
+      "active": {
+        "light": { "value": "{color.accent.tor.active.light}" },
+        "dark": { "value": "{color.accent.tor.active.dark}" },
+        "@base": {
+          "value": {
+            "light": "{link.color.tor.active.light}",
+            "dark": "{link.color.tor.active.dark}",
+            "prefersContrast": "{link.color.active}",
+            "forcedColors": "{link.color.active}"
+          }
+        }
+      }
+    }
+  },
+  "focus": {
+    "outline": {
+      "offset": {
+        "comment": "Not using --force-outline-offset for links because that's intended for\nelements with a background, and we only want a slight offset here while\nnot overlapping adjacent text",
+        "value": "1px"
+      }
+    }
+  }
+}

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <PreferenceCategory
+        android:title="@string/preferences_search_engines"
+        android:selectable="false"
+        app:iconSpaceReserved="false"
+        android:layout="@layout/preference_category_no_icon_style">
+        <Preference
+            app:iconSpaceReserved="false"
+            android:key="@string/pref_key_default_search_engine"
+            android:title="@string/preferences_default_search_engine"/>
+        <Preference
+            app:iconSpaceReserved="false"
+            android:key="@string/pref_key_manage_search_shortcuts"
+            android:title="@string/preferences_manage_search_shortcuts_2"
+            android:summary="@string/preferences_manage_search_shortcuts_summary"/>
+        <SwitchPreferenceCompat
+            app:iconSpaceReserved="false"
+            android:key="@string/pref_key_search_widget_installed_2"
+            android:title="@string/preferences_add_search_widget_from_settings"/>
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:title="@string/preferences_settings_address_bar"
+        android:selectable="false"
+        app:iconSpaceReserved="false"
+        android:layout="@layout/preference_category_no_icon_style">
+        <SwitchPreferenceCompat
+            app:iconSpaceReserved="false"
+            android:defaultValue="true"
+            android:key="@string/pref_key_show_clipboard_suggestions"
+            android:title="@string/preferences_show_clipboard_suggestions" />
+        <SwitchPreferenceCompat
+            app:iconSpaceReserved="false"
+            android:defaultValue="true"
+            android:key="@string/pref_key_search_bookmarks"
+            android:title='@string/preferences_search_bookmarks' />
+        <SwitchPreferenceCompat
+            app:iconSpaceReserved="false"
+            android:defaultValue="true"
+            android:key="@string/pref_key_show_voice_search"
+            android:title="@string/preferences_show_voice_search" />
+        <SwitchPreferenceCompat
+            app:iconSpaceReserved="false"
+            android:defaultValue="true"
+            android:key="@string/pref_key_enable_autocomplete_urls"
+            android:title="@string/preferences_enable_autocomplete_urls" />
+    </PreferenceCategory>
+</PreferenceScreen>
