@@ -6,6 +6,10 @@ Brume is a browser for Windows, Linux and macOS that searches Bing through the T
 
 | Download | Processor | Verify |
 | --- | --- | --- |
+| [Windows 64-bit installer (.exe)](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-windows-x86_64-portable.exe) | Intel or AMD (`x86_64`) | [SHA-256](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-windows-x86_64-portable.exe.sha256) |
+| [Windows 64-bit portable (.zip)](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-windows-x86_64-portable.zip) | Intel or AMD (`x86_64`) | [SHA-256](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-windows-x86_64-portable.zip.sha256) |
+| [Windows 32-bit installer (.exe)](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-windows-i686-portable.exe) | Intel or AMD (`i686`) | [SHA-256](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-windows-i686-portable.exe.sha256) |
+| [Windows 32-bit portable (.zip)](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-windows-i686-portable.zip) | Intel or AMD (`i686`) | [SHA-256](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-windows-i686-portable.zip.sha256) |
 | [Linux x86-64 (.tar.xz)](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-linux-x86_64.tar.xz) | Intel or AMD (`x86_64`) | [SHA-256](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-linux-x86_64.tar.xz.sha256) |
 | [Linux ARM64 (.tar.xz)](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-linux-aarch64.tar.xz) | 64-bit ARM (`aarch64`) | [SHA-256](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-linux-aarch64.tar.xz.sha256) |
 | [macOS Universal (.dmg)](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-macOS-universal.dmg) | Apple silicon or Intel | [SHA-256](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-macOS-universal.dmg.sha256) |
@@ -16,11 +20,11 @@ Brume is a browser for Windows, Linux and macOS that searches Bing through the T
 
 ## Windows
 
-This branch [builds portable Windows packages](brume/README.md#build-for-windows) for Windows 10 or later. Choose `x86_64` for 64-bit Intel or AMD PCs and `i686` for 32-bit PCs. The installer and ZIP contain the same browser.
+Brume runs on Windows 10 or later. Choose **64-bit** (`x86_64`) for most Intel or AMD PCs and **32-bit** (`i686`) for 32-bit Windows. The installer and ZIP contain the same browser.
 
-Brume is unsigned. [Check the SHA-256](brume/WINDOWS.md#first-launch), then run the installer or use **Extract All** on the ZIP. Choose a new, private folder and open **Brume.exe**. After Tor connects, select **Check Tor** on the start page. Press **Ctrl+L** to search.
+**The Windows packages are unsigned.** [Check the SHA-256](brume/WINDOWS.md#first-launch), then run the installer or use **Extract All** on the ZIP. Choose a new, empty folder and open **Brume.exe**. After Tor connects, select **Check Tor** on the start page. Press **Ctrl+L** to search.
 
-Keep the extracted folder together. It contains your profile. See the [Windows guide](brume/WINDOWS.md) for updates, moving and removal.
+The folder contains your profile. Keep it private and outside cloud storage. See the [Windows guide](brume/WINDOWS.md) for updates, moving and removal, or learn how to [rebuild the Windows packages](brume/README.md#build-for-windows).
 
 ## Linux
 
