@@ -141,7 +141,10 @@ class Browser:
 
     def tor_check(self, timeout, *, queued=False):
         if not queued:
-            self.address("https://check.torproject.org/")
+            # Bing can still redirect the results tab after the first results appear.
+            tab = self.command("WebDriver:NewWindow", type="tab")
+            self.command("WebDriver:SwitchToWindow", handle=tab["handle"])
+            self.command("WebDriver:Navigate", url="https://check.torproject.org/")
         self.wait(
             "location.origin === 'https://check.torproject.org' && document.querySelector('h1')",
             "queued Tor checker opened after reconnecting"

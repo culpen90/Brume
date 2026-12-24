@@ -2,6 +2,25 @@
 
 This branch starts at the upstream [16.0.4 source tag](https://gitlab.torproject.org/tpo/applications/tor-browser/-/tree/tor-browser-153.9.0esr-16.0-1-build2), commit `a2bc39eae8c51682d01c390fee3991c097e76e17`. The checkout is shallow and sparse to save disk space. Git has the source tree for that revision. Use `git sparse-checkout disable` if you need every upstream file on disk.
 
+## Restoring the fork from the patch
+
+Skip this step if you already have the Brume checkout. To recreate the source tree elsewhere, start in a directory containing `Brume-16.0.4.patch` and run the following commands.
+
+```sh
+git clone --sparse --depth 1 --origin upstream \
+  --branch tor-browser-153.9.0esr-16.0-1-build2 \
+  https://gitlab.torproject.org/tpo/applications/tor-browser.git brume-source
+cd brume-source
+git switch -c brume
+git sparse-checkout set browser/app/profile browser/branding/tb-release \
+  browser/components/abouttor browser/components/torconnect browser/config \
+  browser/modules brume toolkit/components/search \
+  toolkit/torbutton/chrome/locale/en-US toolkit/xre
+git apply --index ../Brume-16.0.4.patch
+```
+
+The changes are staged so you can review them with `git diff --cached --stat`.
+
 ## Build and run
 
 Use macOS with Python 3.10 or newer, Xcode command-line tools and an Apple Development signing identity in your login keychain. Run these commands from the repository root.
