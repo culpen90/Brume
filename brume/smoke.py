@@ -139,11 +139,14 @@ class Browser:
             timeout=60,
         )
 
-    def tor_check(self, timeout):
-        self.address("https://check.torproject.org/")
+    def tor_check(self, timeout, *, queued=False):
+        if not queued:
+            self.address("https://check.torproject.org/")
         self.wait(
             "location.origin === 'https://check.torproject.org' && document.querySelector('h1')",
-            "Tor Project checker loaded",
+            "queued Tor checker opened after reconnecting"
+            if queued
+            else "Tor Project checker loaded",
             timeout,
         )
         require(
@@ -186,10 +189,10 @@ class Browser:
                 break
             require(time.monotonic() < deadline, "No Tor recovery tab opened")
             time.sleep(0.25)
-        self.address("https://example.org/")
+        self.address("https://check.torproject.org/")
         self.wait(
             "location.href.startsWith('about:torconnect?') && "
-            "new URL(location.href).searchParams.get('redirect') === 'https://example.org/' && "
+            "new URL(location.href).searchParams.get('redirect') === 'https://check.torproject.org/' && "
             "document.querySelector('#restart-provider-button')?.getClientRects().length",
             "offline navigation stayed on the Tor recovery screen",
         )
@@ -200,11 +203,6 @@ class Browser:
             timeout=30,
         )
         self.click("#connectButton")
-        self.wait(
-            "location.origin === 'https://example.org' && document.querySelector('h1')",
-            "queued URL opened after reconnecting",
-            timeout=150,
-        )
 
 
 def exercise(browser, root, args):
@@ -249,7 +247,7 @@ def exercise(browser, root, args):
     b.bing(query, args.timeout)
     if args.disconnect:
         b.stop_tor(root)
-        b.tor_check(args.timeout)
+        b.tor_check(args.timeout, queued=True)
 
 
 def main():

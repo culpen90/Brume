@@ -29,7 +29,7 @@ The optional ZIP is written to `obj-brume/Brume-16.0.4-macOS.zip`. Keep the unpa
 
 ## Verification
 
-The offline tests inspect the signed result, engine definitions, privacy preferences, profile paths and packaged files. For live verification use the optional commands below. They make real requests through Tor to Bing and the Tor Project. The recovery test also opens example.org.
+The offline tests inspect the signed result, engine definitions, privacy preferences, profile paths and packaged files. For live verification use the optional commands below. They make real requests through Tor to Bing and the Tor Project.
 
 ```sh
 python3 brume/smoke.py --disconnect --preview obj-brume/preview.png
