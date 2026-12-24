@@ -14,7 +14,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "obj-brume"
-BUILD = Path.home() / "Library/Caches/local.brume.browser/build"
+APP_VERSION = "1.0.0"
+IDENTIFIER = "io.github.culpen90.brume"
+MIN_MACOS = "14.0"
+BUILD = Path.home() / "Library/Caches" / IDENTIFIER / "build"
+PRODUCT = f"Brume-{APP_VERSION}-macOS-universal"
 BRAND = ROOT / "browser/branding/tb-release"
 HOME = ROOT / "browser/components/abouttor/content"
 SEARCH = ROOT / "toolkit/components/search/content"
@@ -22,7 +26,6 @@ VERSION = "16.0.4"
 REVISION = "a2bc39eae8c51682d01c390fee3991c097e76e17"
 SHA256 = "9c545d60f154ee33f84d293edb026af053a1ed4ef74a5d6a3d5f0b7e479c7ca1"
 DMG = f"tor-browser-macos-{VERSION}.dmg"
-IDENTIFIER = "local.brume.browser"
 REQUIREMENT = (
     'anchor apple generic and identifier "org.torproject.torbrowser" '
     'and certificate leaf[subject.OU] = "MADPSAYN6T"'
@@ -194,6 +197,7 @@ def resources(res):
         ROOT / "browser/components/torconnect/content/aboutTorConnect.css"
     )
     files["modules/URILoadingHelper.sys.mjs"] = ROOT / "browser/modules/URILoadingHelper.sys.mjs"
+    files[f"{chrome}/browser/aboutDialog.js"] = ROOT / "browser/base/content/aboutDialog.js"
     for item in [
         "about-logo.svg",
         "about-logo-small.svg",
@@ -208,6 +212,7 @@ def resources(res):
     repack(res / "browser/omni.ja", files, browser=True)
     shutil.copyfile(BRAND / "firefox.icns", res / "firefox.icns")
     shutil.copyfile(ROOT / "brume/policies.json", res / "distribution/policies.json")
+    shutil.copyfile(ROOT / "brume/SOURCES.md", res / "Brume-Sources.md")
     ini = res / "application.ini"
     ini.write_text(ini.read_text().replace("=Tor Browser\n", "=Brume\n"))
     strings = res / "en.lproj/InfoPlist.strings"
@@ -223,35 +228,89 @@ def metadata(contents):
             plist[key] = value.replace("Tor Browser", "Brume")
     plist["CFBundleIdentifier"] = IDENTIFIER
     plist["CFBundleDisplayName"] = "Brume"
+    plist["CFBundleSignature"] = "????"
+    plist["CFBundleShortVersionString"] = APP_VERSION
+    plist["CFBundleVersion"] = APP_VERSION
+    plist["BrumeBaseVersion"] = VERSION
+    plist["LSMinimumSystemVersion"] = MIN_MACOS
     plist.pop("SMPrivilegedExecutables", None)
     info.write_bytes(plistlib.dumps(plist))
+    (contents / "PkgInfo").write_bytes(b"APPL????")
+    # The upstream notarization ticket only applies to the original bundle.
+    (contents / "CodeResources").unlink(missing_ok=True)
+
+
+def library_hashes(contents):
+    mac = contents / "MacOS"
+    libraries = [
+        mac / "XUL",
+        *sorted(mac.glob("*.dylib")),
+        contents / "Frameworks/ChannelPrefs.framework",
+    ]
+    hashes = []
+    for path in libraries:
+        for arch in ("arm64", "x86_64"):
+            info = subprocess.check_output(
+                ["/usr/bin/codesign", "-d", "--arch", arch, "-vvv", path],
+                stderr=subprocess.STDOUT,
+                text=True,
+            )
+            match = re.search(r"^CDHash=([0-9a-f]{40})$", info, re.MULTILINE)
+            require(match, f"Missing code directory hash for {path} on {arch}")
+            hashes.append(bytes.fromhex(match[1]))
+    return hashes
 
 
 def sign_app(staging, identity):
     contents = staging / "Contents"
     mac = contents / "MacOS"
-    child = mac / "plugin-container.app"
-    targets = [
-        mac / "XUL",
-        *sorted(mac.glob("*.dylib")),
-        contents / "Frameworks/ChannelPrefs.framework",
-        child,
-        mac / "gpu-helper.app",
-        mac / "media-plugin-helper.app",
-        staging,
+    sign = [
+        "/usr/bin/codesign",
+        "--force",
+        "--sign",
+        identity,
+        "--timestamp=none",
+        "--options",
+        "runtime",
     ]
-    for target in targets:
-        run(
-            "/usr/bin/codesign",
-            "--force",
-            "--sign",
-            identity,
-            "--timestamp=none",
-            "--options",
-            "runtime",
-            "--preserve-metadata=entitlements",
-            target,
-        )
+    run(*sign, mac / "XUL")
+    if identity != "-":
+        for library in [
+            *sorted(mac.glob("*.dylib")),
+            contents / "Frameworks/ChannelPrefs.framework",
+        ]:
+            run(*sign, library)
+
+    # Ad hoc signatures have no team ID. Pin the bundled libraries for both
+    # architectures and allow system-protected code such as Rosetta translations.
+    with tempfile.TemporaryDirectory() as temp:
+        constraint = Path(temp) / "libraries.coderequirement"
+        allowed = {"cdhash": {"$in": library_hashes(contents)}, "is-sip-protected": True}
+        constraint.write_bytes(plistlib.dumps({"$or": allowed}))
+        entitlements = Path(temp) / "entitlements.plist"
+        for target in [
+            mac / "plugin-container.app",
+            mac / "gpu-helper.app",
+            mac / "media-plugin-helper.app",
+            staging,
+        ]:
+            raw = subprocess.check_output(
+                ["/usr/bin/codesign", "-d", "--entitlements", "-", "--xml", target],
+                stderr=subprocess.DEVNULL,
+            )
+            rights = plistlib.loads(raw) if raw else {}
+            if identity == "-":
+                rights["com.apple.security.cs.disable-library-validation"] = True
+            entitlements.write_bytes(plistlib.dumps(rights))
+            run(
+                *sign,
+                "--library-constraint",
+                constraint,
+                "--enforce-constraint-validity",
+                "--entitlements",
+                entitlements,
+                target,
+            )
     run("/usr/bin/codesign", "--verify", "--deep", "--strict", staging)
 
 
@@ -270,7 +329,7 @@ def build(image, identity, archive):
         native_identity(contents)
         sign_app(staging, identity)
         if archive:
-            result = Path(tmp) / f"Brume-{VERSION}-macOS.zip"
+            result = Path(tmp) / f"{PRODUCT}.zip"
             run("/usr/bin/ditto", "-c", "-k", "--keepParent", staging, result)
             result.replace(OUT / result.name)
             print(OUT / result.name)
@@ -291,8 +350,8 @@ if __name__ == "__main__":
     parser.add_argument("--dmg", type=Path, help="Use an already downloaded official image")
     parser.add_argument(
         "--identity",
-        default="Apple Development",
-        help="Mac development signing identity shared by the app and its helpers",
+        default="-",
+        help="Use a local Mac signing identity instead of the default ad hoc signature",
     )
     parser.add_argument("--zip", action="store_true", help="Also write a ZIP to obj-brume")
     args = parser.parse_args()

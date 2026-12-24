@@ -2,18 +2,32 @@
 
 import json
 import mmap
+import os
 import plistlib
+import re
 import subprocess
 import unittest
+from pathlib import Path
 from zipfile import ZipFile
 
-from build import BRAND, BUILD, HOME, IDENTIFIER, ROOT, SEARCH, VERSION
+from build import (
+    APP_VERSION,
+    BRAND,
+    BUILD,
+    HOME,
+    IDENTIFIER,
+    MIN_MACOS,
+    ROOT,
+    SEARCH,
+    VERSION,
+    library_hashes,
+)
 
 
 class BrumeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = BUILD / "Brume.app"
+        cls.app = Path(os.environ.get("BRUME_TEST_APP", BUILD / "Brume.app"))
         cls.contents = cls.app / "Contents"
         cls.resources = cls.contents / "Resources"
         cls.toolkit = ZipFile(cls.resources / "omni.ja")
@@ -28,6 +42,11 @@ class BrumeTests(unittest.TestCase):
         info = plistlib.loads((self.contents / "Info.plist").read_bytes())
         self.assertEqual(info["CFBundleIdentifier"], IDENTIFIER)
         self.assertEqual(info["CFBundleName"], "Brume")
+        self.assertEqual(info["CFBundleShortVersionString"], APP_VERSION)
+        self.assertEqual(info["CFBundleVersion"], APP_VERSION)
+        self.assertEqual(info["BrumeBaseVersion"], VERSION)
+        self.assertEqual(info["LSMinimumSystemVersion"], MIN_MACOS)
+        self.assertFalse((self.contents / "CodeResources").exists())
         self.assertEqual(
             json.loads((self.resources / "tbb_version.json").read_bytes())["version"], VERSION
         )
@@ -39,6 +58,46 @@ class BrumeTests(unittest.TestCase):
         subprocess.run(
             ["/usr/bin/codesign", "--verify", "--deep", "--strict", self.app], check=True
         )
+
+    def test_universal_libraries_and_helpers(self):
+        mac = self.contents / "MacOS"
+        expected = {value.hex() for value in library_hashes(self.contents)}
+        for target in [
+            self.app,
+            mac / "plugin-container.app",
+            mac / "gpu-helper.app",
+            mac / "media-plugin-helper.app",
+        ]:
+            for arch in ("arm64", "x86_64"):
+                with self.subTest(app=target.name, cpu=arch):
+                    info = subprocess.check_output(
+                        ["/usr/bin/codesign", "-d", "--arch", arch, "-vvvvv", target],
+                        stderr=subprocess.STDOUT,
+                        text=True,
+                    )
+                    self.assertIn("runtime)", info)
+                    self.assertIn("Has Library Load Constraints", info)
+                    self.assertIn("[Key] is-sip-protected", info)
+                    self.assertEqual(set(re.findall(r"\[Data\] ([a-f0-9]{40})", info)), expected)
+        tor = mac / "Tor"
+        for file in [tor / "tor", *tor.glob("*.dylib"), *tor.glob("PluggableTransports/*")]:
+            with self.subTest(binary=file.name):
+                archs = subprocess.check_output(["/usr/bin/lipo", "-archs", file], text=True)
+                self.assertEqual(set(archs.split()), {"arm64", "x86_64"})
+
+    def test_release_identity(self):
+        source = self.resources / "Brume-Sources.md"
+        self.assertEqual(source.read_bytes(), (ROOT / "brume/SOURCES.md").read_bytes())
+        self.assertIn(f"Brume {APP_VERSION}", source.read_text())
+        self.assertTrue((self.resources / "TorBrowser/Docs/Licenses/tor.txt").is_file())
+        dialog = self.browser.read("chrome/browser/content/browser/aboutDialog.js")
+        self.assertEqual(dialog, (ROOT / "browser/base/content/aboutDialog.js").read_bytes())
+        self.assertIn(f'version: "{APP_VERSION}"'.encode(), dialog)
+        home = self.browser.read("chrome/browser/content/browser/abouttor/aboutTor.html")
+        self.assertIn(f"Brume {APP_VERSION}".encode(), home)
+        self.assertIn(f"Tor Browser {VERSION}".encode(), home)
+        self.assertIn(f"https://github.com/culpen90/Brume/tree/v{APP_VERSION}".encode(), home)
+        self.assertIn(b"https://github.com/culpen90/Brume/releases/latest", home)
 
     def test_private_and_regular_engine(self):
         storage = "chrome/toolkit/content/global/search/"

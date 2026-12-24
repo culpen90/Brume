@@ -1,4 +1,10 @@
-# Firefox Security FAQ
+# Brume security
+
+Use [GitHub private vulnerability reporting](https://github.com/culpen90/Brume/security/advisories/new) for security issues affecting this fork. Include the Brume version, macOS version, processor type and a minimal example that uses no private data. Omit browsing history, IP addresses, bridge addresses, credentials and profile files.
+
+Brume requires manual updates. Check [releases](https://github.com/culpen90/Brume/releases) for published fixes. The official [Tor Browser](https://www.torproject.org/download/) is maintained independently.
+
+## Upstream Firefox security FAQ
 
 General information about security at Mozilla is available at [https://www.mozilla.org/en-US/security/](https://www.mozilla.org/en-US/security/).
 

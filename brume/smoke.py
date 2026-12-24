@@ -20,7 +20,7 @@ class Browser:
     def __init__(self, process, port):
         self.process = process
         self.serial = 0
-        deadline = time.monotonic() + 60
+        deadline = time.monotonic() + 180
         while True:
             require(process.poll() is None, "Browser exited during startup")
             try:
@@ -86,6 +86,17 @@ class Browser:
         try:
             self.js("window.gURLBar.select()")
             self.enter("#urlbar-input", text)
+        finally:
+            self.command("Marionette:SetContext", value="content")
+
+    def check_architecture(self, arch):
+        self.command("Marionette:SetContext", value="chrome")
+        try:
+            abi = self.js("return Services.appinfo.XPCOMABI.split('-')[0]")
+            if arch:
+                expected = "aarch64" if arch == "arm64" else arch
+                require(abi == expected, f"Expected {expected}, got {abi}")
+            print("Browser architecture", abi, flush=True)
         finally:
             self.command("Marionette:SetContext", value="content")
 
@@ -256,6 +267,7 @@ def exercise(browser, root, args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--app", type=Path, default=BUILD / "Brume.app")
+    parser.add_argument("--arch", choices=["arm64", "x86_64"])
     parser.add_argument("--preview", type=Path)
     parser.add_argument("--timeout", type=int, default=360)
     mode = parser.add_mutually_exclusive_group()
@@ -282,6 +294,7 @@ def main():
         with (root / "test.log").open("w") as log:
             process = subprocess.Popen(
                 [
+                    *(["/usr/bin/arch", f"-{args.arch}"] if args.arch else []),
                     app / "Contents/MacOS/firefox",
                     "--headless",
                     "--no-remote",
@@ -296,6 +309,7 @@ def main():
             )
             try:
                 browser = Browser(process, port)
+                browser.check_architecture(args.arch)
                 exercise(browser, root, args)
                 browser.command("Marionette:Quit", flags=["eForceQuit"])
             finally:

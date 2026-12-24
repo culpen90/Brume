@@ -46,7 +46,7 @@ function init() {
   // Include the build ID and display warning if this is an "a#" (nightly or aurora) build
   let versionId = "basebrowser-about-dialog-version";
   let versionAttributes = {
-    version: AppConstants.BASE_BROWSER_VERSION,
+    version: "1.0.0",
     firefoxVersion: AppConstants.MOZ_APP_VERSION_DISPLAY,
   };
 
@@ -68,20 +68,17 @@ function init() {
 
   document.l10n.setAttributes(versionField, versionId, versionAttributes);
 
-  // Show a release notes link if we have a URL.
+  const project = document.getElementById("projectDesc");
+  project.removeAttribute("data-l10n-id");
+  project.textContent = `Brume is an independent fork of Tor Browser ${AppConstants.BASE_BROWSER_VERSION}. The Tor Project and Microsoft do not maintain or endorse Brume.`;
+  const help = document.getElementById("helpDesc");
+  help.removeAttribute("data-l10n-id");
+  help.textContent =
+    "Security updates are manual. Check the Brume releases page for a new version.";
+
   let relNotesLink = document.getElementById("releasenotes");
-  let relNotesPrefType = Services.prefs.getPrefType(
-    "app.releaseNotesURL.aboutDialog"
-  );
-  if (relNotesPrefType != Services.prefs.PREF_INVALID) {
-    let relNotesURL = Services.urlFormatter.formatURLPref(
-      "app.releaseNotesURL.aboutDialog"
-    );
-    if (relNotesURL != "about:blank") {
-      relNotesLink.href = relNotesURL;
-      relNotesLink.hidden = false;
-    }
-  }
+  relNotesLink.href = "https://github.com/culpen90/Brume/releases";
+  relNotesLink.hidden = false;
 
   if (AppConstants.MOZ_UPDATER) {
     gAppUpdater = new appUpdater({ buttonAutoFocus: true });
