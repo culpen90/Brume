@@ -470,6 +470,19 @@ export const URILoadingHelper = {
       return;
     }
 
+    const meeting =
+      /^https:\/\/meet\.google\.com\/([a-z]{3}-[a-z]{4}-[a-z]{3})\/?(?:[?#]\S*)?$/i.exec(
+        url
+      );
+    if (
+      meeting &&
+      params.triggeringPrincipal?.isSystemPrincipal &&
+      !params.postData &&
+      ["current", "tab", "tabshifted", "window"].includes(where)
+    ) {
+      url = "about:tor#meeting=" + meeting[1].toLowerCase();
+    }
+
     // make sure users are not faced with the scary red 'tor isn't working' screen
     // if they navigate to about:tor before bootstrapped
     //
@@ -485,6 +498,7 @@ export const URILoadingHelper = {
       ];
       if (
         homeURLs.includes(url) ||
+        /^about:tor#meeting=/.test(url) ||
         (params.triggeringPrincipal?.isSystemPrincipal &&
           !params.postData &&
           ["current", "tab", "tabshifted", "window"].includes(where) &&

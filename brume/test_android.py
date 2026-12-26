@@ -143,6 +143,8 @@ class AndroidTests(unittest.TestCase):
         page = self.app.read("classes4.dex")
         for item in (
             b"StartPage;",
+            b"MeetingLink;",
+            b"brume1",
             b"loadUrlOrSearch$default",
             b"https://check.torproject.org/",
             b"https://www.bing.com/search",
@@ -161,6 +163,10 @@ class AndroidTests(unittest.TestCase):
                 self.assertEqual(resources[name], code, name)
         for name in (
             "layout/brume_home",
+            "layout/brume_meeting",
+            "id/brume_meeting",
+            "id/brume_meeting_pair",
+            "id/brume_meeting_code",
             "drawable/brume_coast",
             "id/brume_query",
             "id/brume_check",
@@ -223,6 +229,8 @@ class AndroidTests(unittest.TestCase):
                 "network.proxy.socks_remote_dns": "true",
                 "network.dns.disabled": "true",
                 "media.peerconnection.enabled": "false",
+                "media.navigator.enabled": "false",
+                "media.peerconnection.ice.relay_only": "true",
                 "torbrowser.settings.quickstart.enabled": "true",
             }.items():
                 self.assertIn(f'pref("{name}", {value});', prefs)

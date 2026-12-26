@@ -10,6 +10,7 @@ import android.util.TypedValue;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
@@ -24,6 +25,7 @@ public final class StartPage extends FrameLayout {
     private final EditText query;
     private final float density;
     private AlertDialog about;
+    private AlertDialog meeting;
     private boolean opening;
 
     public StartPage(Context context, Consumer<String> navigate) {
@@ -44,6 +46,7 @@ public final class StartPage extends FrameLayout {
         findViewById(R.id.brume_submit).setOnClickListener(view -> search());
         findViewById(R.id.brume_check).setOnClickListener(view -> open("https://check.torproject.org/"));
         findViewById(R.id.brume_info).setOnClickListener(view -> showAbout());
+        findViewById(R.id.brume_meeting).setOnClickListener(view -> showMeeting(""));
     }
 
     @Override
@@ -57,6 +60,11 @@ public final class StartPage extends FrameLayout {
         if (text.isEmpty()) {
             query.requestFocus();
             getContext().getSystemService(InputMethodManager.class).showSoftInput(query, 0);
+            return;
+        }
+        if (MeetingLink.recognizes(text)) {
+            query.setText("");
+            showMeeting(text);
             return;
         }
         open(Uri.parse("https://www.bing.com/search").buildUpon()
@@ -84,9 +92,51 @@ public final class StartPage extends FrameLayout {
                 .setNeutralButton(R.string.brume_updates, (dialog, which) ->
                         open("https://github.com/culpen90/Brume/releases"))
                 .show();
-        about.getWindow().setBackgroundDrawableResource(R.drawable.brume_dialog);
-        for (int action : new int[]{DialogInterface.BUTTON_POSITIVE, DialogInterface.BUTTON_NEUTRAL}) {
-            Button button = about.getButton(action);
+        style(about);
+    }
+
+    private void showMeeting(String text) {
+        View content = inflate(getContext(), R.layout.brume_meeting, null);
+        EditText code = content.findViewById(R.id.brume_meeting_code);
+        EditText pair = content.findViewById(R.id.brume_meeting_pair);
+        String prefilled = MeetingLink.code(text);
+        (MeetingLink.containsKey(text) ? pair : code).setText(prefilled == null ? text : prefilled);
+        meeting = new AlertDialog.Builder(getContext(), android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(R.string.brume_meeting)
+                .setView(content)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.brume_meeting_enter, null)
+                .setOnDismissListener(dialog -> {
+                    code.setText("");
+                    pair.setText("");
+                    meeting = null;
+                })
+                .create();
+        meeting.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        meeting.show();
+        style(meeting);
+        meeting.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(view -> {
+            String id = MeetingLink.code(code.getText().toString().trim());
+            String link = pair.getText().toString().trim();
+            if (id == null) {
+                code.requestFocus();
+                code.setError(getContext().getString(R.string.brume_meeting_invalid));
+            } else if (!MeetingLink.isPair(link)) {
+                pair.requestFocus();
+                pair.setError(getContext().getString(R.string.brume_pair_invalid));
+            } else {
+                meeting.dismiss();
+                open(link + "." + id);
+            }
+        });
+        (code.length() > 0 ? pair : code).requestFocus();
+    }
+
+    private static void style(AlertDialog dialog) {
+        dialog.getWindow().setBackgroundDrawableResource(R.drawable.brume_dialog);
+        for (int action : new int[]{DialogInterface.BUTTON_POSITIVE, DialogInterface.BUTTON_NEGATIVE,
+                DialogInterface.BUTTON_NEUTRAL}) {
+            Button button = dialog.getButton(action);
             button.setTextColor(0xFF8DEBCF);
             button.setAllCaps(false);
         }
@@ -94,6 +144,10 @@ public final class StartPage extends FrameLayout {
 
     @Override
     protected void onDetachedFromWindow() {
+        if (meeting != null) {
+            meeting.dismiss();
+            meeting = null;
+        }
         if (about != null) {
             about.dismiss();
             about = null;
@@ -112,6 +166,7 @@ public final class StartPage extends FrameLayout {
         View form = findViewById(R.id.brume_form);
         boolean editing = query.hasFocus() && height < 180 * density;
         findViewById(R.id.brume_header).setVisibility(editing ? GONE : VISIBLE);
+        findViewById(R.id.brume_meeting).setVisibility(editing ? GONE : VISIBLE);
         brand.setVisibility(tiny ? GONE : VISIBLE);
         brand.setTextSize(TypedValue.COMPLEX_UNIT_SP, compact ? 34 : 46);
         Drawable mark = brand.getCompoundDrawablesRelative()[0];

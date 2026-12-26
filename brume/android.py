@@ -25,6 +25,7 @@ from build import (
     BRAND,
     HOME,
     IDENTIFIER,
+    MEETING,
     OUT,
     REVISION,
     ROOT,
@@ -368,6 +369,7 @@ def compile_page(work, frontend, android_jar):
         classes,
         work / "R.java",
         ANDROID / "StartPage.java",
+        ANDROID / "MeetingLink.java",
     )
     with zipfile.ZipFile(frontend) as ui:
         (work / "bridge.dex").write_bytes(ui.read("classes2.dex"))
@@ -563,9 +565,11 @@ def source_archive(work, apk):
             ANDROID / "SOURCES.md",
             ANDROID / "HomePage.smali",
             ANDROID / "StartPage.java",
+            ANDROID / "MeetingLink.java",
         ]
     )
     files.extend((ANDROID / "res").glob("*/*.xml"))
+    files.extend(ROOT / "brume/meeting" / name for name in MEETING)
     entries = {path.relative_to(ROOT).as_posix(): path.read_bytes() for path in files}
     with (
         zipfile.ZipFile(apk) as src,

@@ -1,0 +1,123 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Offline media test</title>
+<style>
+  body { margin: 0; background: rgb(38, 112, 170); }
+  input { width: 100%; height: 80px; font-size: 24px; }
+</style>
+<input id="target" autocomplete="off">
+<video muted playsinline width="160" height="90"></video>
+<script>
+"use strict";
+const report = { candidates: [], messages: [], size: [innerWidth, innerHeight] };
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+async function until(callback) {
+  for (let count = 0; count < 200; count++) {
+    if (await callback()) return;
+    await pause(50);
+  }
+  throw Error("Timed out waiting for " + callback);
+}
+
+function peer() {
+  const pc = new RTCPeerConnection({
+    iceServers: [
+      { urls: "stun:192.0.2.1:3478" },
+      { urls: "turns:meet.turns.goog:443?transport=tcp", username: "test", credential: "offline" },
+    ],
+  });
+  pc.onicecandidate = e => {
+    if (e.candidate?.candidate) report.candidates.push(e.candidate.candidate);
+  };
+  return pc;
+}
+
+async function negotiate(from, to, desc) {
+  await from.setLocalDescription(desc);
+  await until(() => from.iceGatheringState === "complete");
+  await to.setRemoteDescription(from.localDescription);
+}
+
+async function test() {
+  const ctx = new AudioContext();
+  try {
+    const screen = await navigator.mediaDevices.getDisplayMedia({ video: true });
+    screen.getTracks().forEach(track => track.stop());
+    report.screen = "unexpected";
+  } catch {
+    report.screen = "blocked";
+  }
+  await ctx.resume();
+  const mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+  const monitor = ctx.createAnalyser();
+  ctx.createMediaStreamSource(mic).connect(monitor);
+  try {
+    await navigator.mediaDevices.getUserMedia({ video: true });
+    report.camera = "unexpected";
+  } catch {
+    report.camera = "blocked";
+  }
+  const source = ctx.createOscillator();
+  const sink = ctx.createMediaStreamDestination();
+  source.connect(sink);
+  source.start();
+  const a = peer(), b = peer();
+  const channel = a.createDataChannel("sample");
+  a.addTrack(sink.stream.getAudioTracks()[0], sink.stream);
+  const canvas = document.createElement("canvas");
+  canvas.width = 160;
+  canvas.height = 90;
+  const paint = canvas.getContext("2d");
+  let frame = 0;
+  const timer = setInterval(() => {
+    paint.fillStyle = frame++ % 2 ? "#a90532" : "#cdb500";
+    paint.fillRect(0, 0, canvas.width, canvas.height);
+  }, 125);
+  const stream = canvas.captureStream(8);
+  a.addTrack(stream.getVideoTracks()[0], stream);
+  const video = document.querySelector("video");
+  b.ontrack = event => {
+    if (event.track.kind === "video") {
+      video.srcObject = event.streams[0];
+      video.play();
+    } else {
+      ctx.createMediaStreamSource(event.streams[0]).connect(ctx.destination);
+    }
+  };
+  b.ondatachannel = event => {
+    event.channel.onmessage = message => report.messages.push(message.data);
+  };
+  await negotiate(a, b, await a.createOffer());
+  await negotiate(b, a, await b.createAnswer());
+  await until(() => channel.readyState === "open");
+  channel.send("through the relay");
+  await until(() => report.messages.length > 0);
+  await until(() => video.videoWidth === 160);
+  await pause(1400);
+  const samples = new Float32Array(monitor.fftSize);
+  monitor.getFloatTimeDomainData(samples);
+  report.silent = samples.every(y => Math.abs(y) < 0.001);
+  report.input = document.querySelector("input").value;
+  for (const stat of (await b.getStats()).values()) {
+    if (stat.type === "inbound-rtp" && stat.kind === "audio") {
+      report.audio = stat.packetsReceived;
+    }
+    if (stat.type === "inbound-rtp" && stat.kind === "video") {
+      report.video = stat.framesDecoded;
+    }
+  }
+  clearInterval(timer);
+  channel.close();
+  a.close();
+  b.close();
+  mic.getTracks().forEach(track => track.stop());
+  await ctx.close();
+}
+
+document.addEventListener("click", () => {
+  test().catch(error => report.error = String(error)).finally(() =>
+    fetch("/report", { method: "POST", body: JSON.stringify(report) }));
+}, { once: true });
+fetch("/loaded");
+</script>

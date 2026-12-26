@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <title>Meeting Mode · Brume</title>
+    <style></style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2" y="6" width="13" height="12" rx="3"/>
+          <path d="m15 10 7-4v12l-7-4"/>
+        </svg>
+        Brume
+      </div>
+      <span id="status" role="status">Meeting Mode</span>
+      <button id="end" hidden>End session</button>
+    </header>
+    <main>
+      <noscript>Meeting Mode needs JavaScript to show the guest window. This session has not started.</noscript>
+      <section id="intro" hidden>
+        <h1>Open Google Meet</h1>
+        <p>Only continue if you started this helper. It can see and hear the call. Your name and messages can identify you.</p>
+        <form id="join" autocomplete="off">
+          <label for="code">Google Meet link or code</label>
+          <input id="code" required maxlength="2048" placeholder="abc-defg-hij" spellcheck="false" autocapitalize="off">
+          <p class="note">Listen and type. Your device’s microphone, camera, and screen stay off.</p>
+          <button>Open guest window</button>
+        </form>
+      </section>
+      <section id="notice" hidden>
+        <h1 id="heading"></h1>
+        <p id="details"></p>
+      </section>
+      <div id="display" hidden>
+        <img id="frame" width="1024" height="640" draggable="false" alt="Google Meet guest window" tabindex="0">
+      </div>
+    </main>
+    <footer hidden>
+      <button id="sound" aria-pressed="false">Mute audio</button>
+      <form id="type" autocomplete="off">
+        <input id="text" placeholder="Type into the selected field" aria-label="Text for selected meeting field" required pattern="[ -~]+" title="Use English keyboard characters" maxlength="120" spellcheck="false" autocapitalize="off">
+        <button>Type</button>
+      </form>
+      <button id="erase" aria-label="Backspace">Delete</button>
+      <button id="enter">Enter</button>
+      <button id="zoom" aria-pressed="false">Zoom</button>
+    </footer>
+    <script></script>
+  </body>
+</html>

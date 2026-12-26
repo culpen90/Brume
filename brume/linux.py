@@ -12,6 +12,7 @@ from pathlib import Path
 from build import (
     APP_VERSION,
     BRAND,
+    MEETING,
     OUT,
     REVISION,
     ROOT,
@@ -28,6 +29,7 @@ DIGESTS = {
     "aarch64": "ab682eda5be62bc0341e05973c31a5f4b04fb6d7414b5c67482d058953b61c45",
 }
 SOURCES = (
+    *("brume/meeting/" + name for name in MEETING),
     "browser/app/profile/000-tor-browser.js",
     "brume/build.py",
     "brume/linux.py",

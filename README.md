@@ -2,6 +2,10 @@
 
 Brume is a browser for Android, Windows, Linux and macOS that searches Bing through the Tor™ network. It's an independent fork of [Tor Browser](https://gitlab.torproject.org/tpo/applications/tor-browser). The Tor Project, Mozilla and Microsoft do not maintain or endorse it.
 
+## Meeting Mode preview
+
+The current source adds [self-hosted Meeting Mode](brume/meeting/README.md) for Android, Windows, Linux and macOS. Listen and type in a temporary Google Meet guest window on your own computer. The helper uses Docker and a separate Tor connection. Your physical microphone, camera and screen stay off. The original 1.0.0 downloads below predate the preview.
+
 ## Download Brume 1.0.0
 
 | Download | Processor | Verify |

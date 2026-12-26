@@ -1,0 +1,11 @@
+DataDirectory /tmp/tor
+ClientOnly 1
+AvoidDiskWrites 1
+SocksPort unix:/run/brume/socks IsolateSOCKSAuth
+SafeLogging 1
+Log notice stdout
+HiddenServiceDir /tmp/service
+HiddenServiceVersion 3
+HiddenServicePort 80 unix:/run/brume/viewer
+HiddenServiceMaxStreams 12
+HiddenServiceMaxStreamsCloseCircuit 1

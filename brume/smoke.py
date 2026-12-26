@@ -283,6 +283,50 @@ class Browser:
         self.click("#connectButton")
 
 
+def meeting_checks(b, live):
+    b.click("#meeting")
+    b.wait('document.getElementById("meeting-dialog").open', "Meeting Mode opened")
+    b.js("""
+        document.getElementById("meeting-code").value = "https://meet.google.com.test/zzz-zzzz-zzz";
+        document.getElementById("meeting-pair").value = "invalid";
+    """)
+    b.click('#meeting-form button[type="submit"]')
+    b.wait('!document.getElementById("meeting-error").hidden', "Rejected a lookalike host")
+    b.click("#meeting-cancel")
+    b.wait('!document.getElementById("meeting-pair").value', "Cleared pairing field")
+    b.enter("#search-input", "https://meet.google.com/zzz-zzzz-zzz?discard=1")
+    ready = (
+        'document.getElementById("meeting-dialog")?.open && '
+        'document.getElementById("meeting-code").value === "zzz-zzzz-zzz"'
+    )
+    b.wait(ready, "Start page recognized Meet without submitting a search")
+    b.click("#meeting-cancel")
+    b.address("https://meet.google.com/zzz-zzzz-zzz?discard=1")
+    b.wait(ready, "Address bar recognized Meet")
+    if live:
+        import getpass
+
+        link = getpass.getpass("Disposable self-hosted pairing link: ").strip()
+        b.js('document.getElementById("meeting-pair").value = ' + json.dumps(link))
+        b.click('#meeting-form button[type="submit"]')
+        b.wait(
+            'location.hostname.endsWith(".onion") && !location.hash && '
+            'document.getElementById("code")?.value === "zzz-zzzz-zzz"',
+            "Paired with a guest viewer",
+            100,
+        )
+        b.click("#join button")
+        b.wait(
+            'document.getElementById("frame")?.naturalWidth === 1024', "Received guest display", 160
+        )
+        b.click("#end")
+        b.wait(
+            'document.getElementById("heading").textContent === "Session ended"', "Viewer closed"
+        )
+    else:
+        b.click("#meeting-cancel")
+
+
 def exercise(browser, data, daemon, args):
     b = browser
     if args.manual or args.startup_only:
@@ -320,6 +364,9 @@ def exercise(browser, data, daemon, args):
     b.click("#about")
     b.wait("document.querySelector('dialog').open", "About dialog")
     b.click("dialog button")
+    if args.meeting_only or args.meeting_live:
+        meeting_checks(b, args.meeting_live)
+        return
     if args.preview:
         time.sleep(0.5)
         args.preview.write_bytes(
@@ -349,6 +396,10 @@ def main():
     parser.add_argument("--preview", type=Path)
     parser.add_argument("--timeout", type=int, default=360)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--meeting-only", action="store_true", help="Test the Meeting Mode dialog")
+    mode.add_argument(
+        "--meeting-live", action="store_true", help="Open an invalid Meet code using a test helper"
+    )
     mode.add_argument("--startup-only", action="store_true", help="Stop before connecting to Tor")
     mode.add_argument("--manual", action="store_true", help="Test searching before connection")
     mode.add_argument(

@@ -1,0 +1,13 @@
+*
+!Dockerfile
+!torrc
+!policies.json
+!gateway.py
+!desktop.py
+!room.py
+!client/
+!client/*
+!tor.sh
+!tests/
+!tests/*.py
+!tests/*.html

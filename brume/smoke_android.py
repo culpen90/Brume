@@ -22,7 +22,9 @@ class Emulator:
         require(self.shell("getprop", "ro.kernel.qemu") == "1", "Expected an Android emulator")
 
     def adb(self, *args, timeout=40):
-        return subprocess.check_output(["adb", "-s", self.serial, *args], timeout=timeout)
+        return subprocess.check_output(
+            ["adb", "-s", self.serial, *args], stdin=subprocess.DEVNULL, timeout=timeout
+        )
 
     def shell(self, *args):
         return self.adb("shell", shlex.join(args)).decode().strip()
@@ -94,6 +96,67 @@ class Emulator:
                 and any("This browser is configured to use Tor" in n["text"] for n in ns)
             ),
         )
+
+    def meeting(self, live):
+        nodes = self.wait("Found Meeting Mode", lambda ns: by_id(ns, "brume_meeting"))
+        self.tap(by_id(nodes, "brume_meeting"))
+        field = "brume_meeting_pair"
+        nodes = self.wait(
+            "Opened Meeting Mode", lambda ns: by_id(ns, field) and by_id(ns, "brume_meeting_code")
+        )
+        require(by_id(nodes, field)["password"] == "true", "Pairing link must be masked")
+        self.tap(by_id(nodes, "button2"))
+        nodes = self.wait("Back on start page", lambda ns: by_id(ns, "brume_query"))
+        self.tap(by_id(nodes, "brume_query"))
+        code = "zzz-zzzz-zzz"
+        self.shell("input", "text", "https://meet.google.com/" + code)
+        nodes = self.wait(
+            "Entered a test URL",
+            lambda ns: (by_id(ns, "brume_query") or {}).get("text", "").endswith(code),
+        )
+        self.tap(by_id(nodes, "brume_submit"))
+        nodes = self.wait(
+            "Recognized Meet without submitting to search",
+            lambda ns: (by_id(ns, "brume_meeting_code") or {}).get("text") == code,
+        )
+        if not live:
+            self.tap(by_id(nodes, "button2"))
+            return
+        import getpass
+
+        link = getpass.getpass("Disposable self-hosted pairing link: ").strip()
+        require(
+            re.fullmatch(r"http://[a-z2-7]{56}\.onion/#brume1\.[A-Za-z0-9_-]{43}", link),
+            "Invalid pairing link",
+        )
+        self.tap(by_id(nodes, field))
+        self.wait(
+            "Focused pairing link", lambda ns: (by_id(ns, field) or {}).get("focused") == "true"
+        )
+        for offset in range(0, len(link), 12):
+            subprocess.run(
+                ["adb", "-s", self.serial, "shell", "sh"],
+                input=shlex.join(["input", "text", link[offset : offset + 12]]) + "\n",
+                text=True,
+                check=True,
+                timeout=20,
+            )
+        if re.search(r"\bmInputShown=true\b", self.shell("dumpsys", "input_method")):
+            self.shell("input", "keyevent", "BACK")
+        nodes = self.wait(
+            "Entered one-time link",
+            lambda ns: len((by_id(ns, field) or {}).get("text", "")) == len(link),
+        )
+        self.tap(by_id(nodes, "button1"))
+
+        def label(text):
+            screen = self.wait("Found " + text, lambda ns: any(n["text"] == text for n in ns))
+            return next(n for n in screen if n["text"] == text)
+
+        self.tap(label("Open guest window"))
+        label("Mute audio")
+        self.tap(label("End session"))
+        label("Session ended")
 
     def new_tab(self, nodes):
         self.tap(next(n for n in nodes if n["content-desc"] == "New private tab"))
@@ -198,12 +261,18 @@ def main():
     )
     parser.add_argument("--install", type=Path, help="Install or update this APK before launching")
     parser.add_argument("--timeout", type=int, default=300, help="Maximum seconds per step")
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--meeting-only", action="store_true", help="Test the native meeting dialog")
+    mode.add_argument("--meeting-live", action="store_true", help="Test with a disposable helper")
+    mode.add_argument(
         "--disconnect", action="store_true", help="Test recovery on an AOSP emulator with su"
     )
     args = parser.parse_args()
     emulator = Emulator(args.serial, args.timeout)
     emulator.launch(args.install)
+    if args.meeting_only or args.meeting_live:
+        emulator.meeting(args.meeting_live)
+        return
     nodes = emulator.route()
     if args.disconnect:
         emulator.new_tab(nodes)
