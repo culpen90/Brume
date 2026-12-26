@@ -2,11 +2,15 @@
 
 Brume is a browser for Android, Windows, Linux and macOS that searches Bing through the Tor™ network. It's an independent fork of [Tor Browser](https://gitlab.torproject.org/tpo/applications/tor-browser). The Tor Project, Mozilla and Microsoft do not maintain or endorse it.
 
-## Meeting Mode preview
+## Brume 1.1.0-beta.1 prerelease
 
-The current source adds [self-hosted Meeting Mode](brume/meeting/README.md) for Android, Windows, Linux and macOS. Listen and type in a temporary Google Meet guest window on your own computer. The helper uses Docker and a separate Tor connection. Your physical microphone, camera and screen stay off. The original 1.0.0 downloads below predate the preview.
+[Download the beta for Android, Windows, Linux or macOS](https://github.com/culpen90/Brume/releases/tag/v1.1.0-beta.1) · [Meeting helper](https://github.com/culpen90/Brume/releases/download/v1.1.0-beta.1/Brume-Meeting-Helper.zip) · [Helper SHA-256](https://github.com/culpen90/Brume/releases/download/v1.1.0-beta.1/Brume-Meeting-Helper.zip.sha256) · [All beta checksums](https://github.com/culpen90/Brume/releases/download/v1.1.0-beta.1/SHA256SUMS)
 
-## Download Brume 1.0.0
+The beta adds [self-hosted Meeting Mode](brume/meeting/README.md). Pair with a temporary browser on a computer you control to listen and type in Google Meet as a guest. The helper can see and hear the meeting. It starts a separate Tor connection without bridges. Real meeting admission and live Google media remain unverified.
+
+The beta uses the same app identifiers as the stable release. On Android it updates the installed app. Returning to an older APK can require uninstalling Brume and losing local data. Back up bookmarks before testing.
+
+## Download Brume 1.0.0 (stable)
 
 | Download | Processor | Verify |
 | --- | --- | --- |
@@ -29,11 +33,11 @@ The current source adds [self-hosted Meeting Mode](brume/meeting/README.md) for 
 
 Brume requires Android 8.0 or later. Choose **ARM64** for most phones and tablets. You can install Brume alongside Tor Browser.
 
-1. Download the APK and matching SHA-256 file above. Follow the [Android guide](brume/ANDROID.md#install) to verify the download and install it from Files.
+1. Download the APK and matching SHA-256 file above. Follow the [Android guide](https://github.com/culpen90/Brume/blob/684358787f5cef17d508a924761b67ea64a588e6/brume/ANDROID.md#install) to verify the download and install it from Files.
 2. Open Brume and allow a few minutes for the first Tor connection. Tap **Check Tor** to check your route.
 3. Search Bing from the start page. Use the address bar to open websites or search with the engine selected in Settings.
 
-[Signing certificate and test results](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-android-verification.txt) · [Android source ZIP](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-android-source.zip) · [Source SHA-256](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-android-source.zip.sha256) · [Build instructions](brume/ANDROID.md#build-the-apk)
+[Signing certificate and test results](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-android-verification.txt) · [Android source ZIP](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-android-source.zip) · [Source SHA-256](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-android-source.zip.sha256) · [Build instructions](https://github.com/culpen90/Brume/blob/684358787f5cef17d508a924761b67ea64a588e6/brume/ANDROID.md#build-the-apk)
 
 <img src="brume/android/start-page.png" alt="Brume on Android with the Bing search field, lighthouse and Check Tor button" width="288">
 
@@ -41,9 +45,9 @@ Brume requires Android 8.0 or later. Choose **ARM64** for most phones and tablet
 
 Brume runs on Windows 10 or later. Choose **64-bit** (`x86_64`) for most Intel or AMD PCs and **32-bit** (`i686`) for 32-bit Windows. The installer and ZIP contain the same browser.
 
-**The Windows packages are unsigned.** [Check the SHA-256](brume/WINDOWS.md#first-launch), then run the installer or use **Extract All** on the ZIP. Choose a new, empty folder and open **Brume.exe**. After Tor connects, select **Check Tor** on the start page. Press **Ctrl+L** to search.
+**The Windows packages are unsigned.** [Check the SHA-256](https://github.com/culpen90/Brume/blob/684358787f5cef17d508a924761b67ea64a588e6/brume/WINDOWS.md#first-launch), then run the installer or use **Extract All** on the ZIP. Choose a new, empty folder and open **Brume.exe**. After Tor connects, select **Check Tor** on the start page. Press **Ctrl+L** to search.
 
-The folder contains your profile. Keep it private and outside cloud storage. See the [Windows guide](brume/WINDOWS.md) for updates, moving and removal, or learn how to [rebuild the Windows packages](brume/README.md#build-for-windows).
+The folder contains your profile. Keep it private and outside cloud storage. See the [Windows guide](brume/WINDOWS.md) for updates, moving and removal, or learn how to [rebuild the Windows packages](https://github.com/culpen90/Brume/blob/684358787f5cef17d508a924761b67ea64a588e6/brume/README.md#build-for-windows).
 
 ## Linux
 

@@ -1,4 +1,4 @@
-# Brume 1.0.0 source and notices
+# Brume 1.1.0-beta.1 source and notices
 
 Brume is an independent, modified build of Tor™ Browser 16.0.4 for Windows, macOS and Linux.
 The Tor Project, Mozilla and Microsoft do not produce or endorse Brume.
@@ -7,11 +7,11 @@ marks belong to their respective owners.
 
 ## Source code
 
-The [v1.0.0 source tree](https://github.com/culpen90/Brume/tree/v1.0.0)
-includes the browser code, Brume frontend, artwork and Mac build scripts.
-The Windows and Linux packages include the additional sources for their
-platform in `Source/`. Copy that directory's contents into the v1.0.0 checkout
-and follow `brume/README.md`.
+The [v1.1.0-beta.1 source tree](https://github.com/culpen90/Brume/tree/v1.1.0-beta.1)
+includes the browser code, Meeting Mode helper, artwork and build scripts for all
+four platforms. Follow `brume/README.md` for desktop builds and `brume/ANDROID.md`
+for Android builds. The Windows and Linux packages include platform build files
+in `Source/`.
 
 * [Upstream browser source](https://gitlab.torproject.org/tpo/applications/tor-browser/-/tree/a2bc39eae8c51682d01c390fee3991c097e76e17)
 * [Tor Browser 16.0.4 release artifacts](https://dist.torproject.org/torbrowser/16.0.4/) and [build recipes, patches and dependency versions](https://gitlab.torproject.org/tpo/applications/tor-browser-build/-/tree/tbb-16.0.4-build2)

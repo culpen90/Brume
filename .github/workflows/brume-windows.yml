@@ -58,6 +58,8 @@ jobs:
       - name: Start Brume and queue a search before connecting
         id: startup
         run: python brume/smoke.py --windows "$env:BRUME_ZIP" --startup-only
+      - name: Verify Meeting Mode link handling and cancellation
+        run: python brume/smoke.py --windows "$env:BRUME_ZIP" --meeting-only --timeout 540
       - name: Verify the Tor route before and after stopping the bundled client
         run: python brume/smoke.py --windows "$env:BRUME_ZIP" --recovery-only
       - name: Check the start page and address bar searches

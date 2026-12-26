@@ -19,9 +19,9 @@ from pathlib import Path
 import pefile
 from PIL import Image
 from test_build import ResourceChecks
-from windows import DIGESTS, SOURCES, extract, product, release
+from windows import DIGESTS, SOURCES, WINDOWS_VERSION, extract, product, release
 
-from build import APP_VERSION, BRAND, REVISION, ROOT, VERSION, checksum, require
+from build import APP_VERSION, BRAND, REVISION, ROOT, SHORT_BUILD, VERSION, checksum, require
 
 
 def verify_sum(path):
@@ -102,7 +102,13 @@ class WindowsTests(ResourceChecks, unittest.TestCase):
                 strings = pe.FileInfo[0][0].StringTable[0].entries
                 self.assertEqual(strings[b"ProductName"], b"Brume")
                 self.assertEqual(strings[b"FileDescription"], b"Brume")
-                self.assertEqual(strings[b"ProductVersion"], APP_VERSION.encode())
+                label = SHORT_BUILD if path.name == "firefox.exe" else APP_VERSION
+                self.assertEqual(strings[b"ProductVersion"], label.encode())
+                version = pe.VS_FIXEDFILEINFO[0]
+                self.assertEqual(
+                    (version.ProductVersionMS, version.ProductVersionLS),
+                    struct.unpack(">II", struct.pack(">4H", *map(int, WINDOWS_VERSION.split(".")))),
+                )
                 self.check_icons(pe, path.name == "firefox.exe")
         exe = (self.resources / "firefox.exe").read_bytes()
         self.assertIn(b"\0Firefox\0Brume\0", exe)

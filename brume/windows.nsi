@@ -12,7 +12,7 @@ CRCCheck force
 SetCompressor /SOLID lzma
 SetCompressorDictSize 32
 BrandingText "Brume  ${VERSION}  ·  ${ARCH}"
-VIProductVersion "${VERSION}.0"
+VIProductVersion "${NUMERIC_VERSION}"
 VIAddVersionKey "ProductName" "Brume"
 VIAddVersionKey "FileDescription" "Brume Portable Installer"
 VIAddVersionKey "FileVersion" "${VERSION}"

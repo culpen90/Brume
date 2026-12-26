@@ -1,10 +1,10 @@
 # Brume for Android
 
-Brume 1.0.0 uses the Android frontend, GeckoView engine, Tor client, bridges and NoScript from Tor Browser 16.0.4. It runs on Android 8.0 (API 26) or later. It uses its own app ID, `io.github.culpen90.brume`, and can coexist with the official browser. It does not require a separate Tor app or a change to Android's network settings.
+Brume 1.1.0-beta.1 uses the Android frontend, GeckoView engine, Tor client, bridges and NoScript from Tor Browser 16.0.4. It runs on Android 8.0 (API 26) or later. It uses its own app ID, `io.github.culpen90.brume`, and can coexist with the official browser. It does not require a separate Tor app or a change to Android's network settings.
 
 ## Meeting Mode preview
 
-In the preview, choose **Meeting Mode** on the start page. You can also paste a Google Meet link into the start-page search field. Pair with the [meeting helper](meeting/README.md) running on your own computer. You can listen and type without granting a device permission. The helper uses a separate Tor connection without the phone's bridge settings. For testing, `brume/smoke_android.py` accepts `--meeting-only` or `--meeting-live` with the normal emulator arguments.
+Choose **Meeting Mode** on the start page. You can also paste a Google Meet link into the start-page search field. Pair with the [meeting helper](meeting/README.md) running on your own computer. You can listen and type without granting a device permission. The helper uses a separate Tor connection without the phone's bridge settings. For testing, `brume/smoke_android.py` accepts `--meeting-only` or `--meeting-live` with the normal emulator arguments.
 
 ## Install
 
@@ -12,15 +12,17 @@ Choose the APK for the processor that Android uses. With [ADB](https://developer
 
 | Android ABI | APK |
 | --- | --- |
-| `arm64-v8a` (most current phones and tablets) | `Brume-1.0.0-android-aarch64.apk` |
-| `armeabi-v7a` (32-bit ARM) | `Brume-1.0.0-android-armv7.apk` |
-| `x86_64` (64-bit Intel or AMD) | `Brume-1.0.0-android-x86_64.apk` |
+| `arm64-v8a` (most current phones and tablets) | `Brume-1.1.0-beta.1-android-aarch64.apk` |
+| `armeabi-v7a` (32-bit ARM) | `Brume-1.1.0-beta.1-android-armv7.apk` |
+| `x86_64` (64-bit Intel or AMD) | `Brume-1.1.0-beta.1-android-x86_64.apk` |
 
 All three builds include Tor and Lyrebird. The upstream x86-64 APK omits the Conjure transport, so Conjure is available only on ARM.
 
-1. Obtain the APK and matching `.sha256` from a trusted source. Check the digest on your computer. On macOS, for example, run `shasum -a 256 -c Brume-1.0.0-android-aarch64.apk.sha256` in the download directory. To inspect the signing certificate, use `apksigner verify --print-certs Brume-1.0.0-android-aarch64.apk` and compare the SHA-256 fingerprint with one you trust.
+1. Obtain the APK and matching `.sha256` from a trusted source. Check the digest on your computer. On macOS, for example, run `shasum -a 256 -c Brume-1.1.0-beta.1-android-aarch64.apk.sha256` in the download directory. To inspect the signing certificate, use `apksigner verify --print-certs Brume-1.1.0-beta.1-android-aarch64.apk` and compare the SHA-256 fingerprint with one you trust.
 2. Transfer the APK to your Android device and open it from Files. If prompted, allow that source to install the app. You can turn the permission off again after installation. See [Android's installation guidance](https://support.google.com/android/answer/9457058).
 3. Open **Brume**. The first Tor connection may take a few minutes. If needed, use **Configure connection** to set up a bridge. Tap **Check Tor** on the start page. If Tor stops, use **Restart Tor process**, then **Connect** if prompted. Check the route again.
+
+The beta uses the same package and signing certificate as Brume 1.0.0. It installs as an update. Android can block downgrades. Uninstalling to return to an older version deletes local app data. Export important bookmarks first.
 
 ## Browsing and updates
 
@@ -32,7 +34,7 @@ Updates are manual. Check [Brume releases](https://github.com/culpen90/Brume/rel
 
 ## Build the APK
 
-Use the current Brume checkout or extract `Brume-1.0.0-android-source.zip`. Run commands from the directory containing `brume/`. The source ZIP includes the inputs for this packager. See [Android sources and notices](android/SOURCES.md) for the upstream source tree and licenses.
+Use the current Brume checkout or extract `Brume-1.1.0-beta.1-android-source.zip`. Run commands from the directory containing `brume/`. The source ZIP includes the inputs for this packager. See [Android sources and notices](android/SOURCES.md) for the upstream source tree and licenses.
 
 On macOS or Linux, install [uv](https://docs.astral.sh/uv/), curl, a JDK with Java 17 support, [Apktool](https://apktool.org/) 3.0.3, and the Android SDK with platform 36, Build Tools 36.0.0 and the latest Command-line Tools. Add Platform Tools and an ARM64 or x86-64 emulator for live checks. Set `JAVA_HOME` and `ANDROID_HOME`. Brume uses `$HOME/Library/Android/sdk` as a fallback on macOS.
 
@@ -61,7 +63,7 @@ Run the offline checks on each APK. They require the original pinned APK in `obj
 ```sh
 for arch in aarch64 armv7 x86_64
 do
-  uv run --python 3.12 brume/test_android.py "obj-brume/Brume-1.0.0-android-$arch.apk" -v
+  uv run --python 3.12 brume/test_android.py "obj-brume/Brume-1.1.0-beta.1-android-$arch.apk" -v
 done
 ```
 
@@ -69,7 +71,7 @@ For live checks, start a disposable, unlocked, English-language Android emulator
 
 ```sh
 uv run --python 3.12 brume/smoke_android.py --serial emulator-5554 \
-  --install obj-brume/Brume-1.0.0-android-aarch64.apk --disconnect
+  --install obj-brume/Brume-1.1.0-beta.1-android-aarch64.apk --disconnect
 ```
 
 The adapter and the resources it uses are specific to this upstream revision. Before updating, [verify the upstream signatures](https://support.torproject.org/tor-browser/getting-started/verifying-tor-browser/) and review each architecture, host activity, navigation callback, preference and search configuration. Update the release metadata and increase the Android version code. Repeat offline and emulator verification.

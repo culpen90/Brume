@@ -18,8 +18,10 @@ from build import (
     IDENTIFIER,
     MEETING,
     MIN_MACOS,
+    RELEASE_VERSION,
     ROOT,
     SEARCH,
+    SHORT_BUILD,
     VERSION,
     library_hashes,
 )
@@ -145,8 +147,9 @@ class BrumeTests(ResourceChecks, unittest.TestCase):
         info = plistlib.loads((self.contents / "Info.plist").read_bytes())
         self.assertEqual(info["CFBundleIdentifier"], IDENTIFIER)
         self.assertEqual(info["CFBundleName"], "Brume")
-        self.assertEqual(info["CFBundleShortVersionString"], APP_VERSION)
-        self.assertEqual(info["CFBundleVersion"], APP_VERSION)
+        self.assertEqual(info["CFBundleShortVersionString"], RELEASE_VERSION)
+        self.assertEqual(info["CFBundleVersion"], SHORT_BUILD)
+        self.assertEqual(info["BrumeVersion"], APP_VERSION)
         self.assertEqual(info["BrumeBaseVersion"], VERSION)
         self.assertEqual(info["LSMinimumSystemVersion"], MIN_MACOS)
         self.assertFalse((self.contents / "CodeResources").exists())

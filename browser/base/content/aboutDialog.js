@@ -46,7 +46,7 @@ function init() {
   // Include the build ID and display warning if this is an "a#" (nightly or aurora) build
   let versionId = "basebrowser-about-dialog-version";
   let versionAttributes = {
-    version: "1.0.0",
+    version: "1.1.0-beta.1",
     firefoxVersion: AppConstants.MOZ_APP_VERSION_DISPLAY,
   };
 

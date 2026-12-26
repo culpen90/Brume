@@ -9,7 +9,7 @@ From the extracted `brume` directory, run `./start-brume`. Allow a few minutes
 for the first Tor connection. Choose **Check Tor** on the start page to check
 the route for that request. Use **Ctrl+L** to enter a search or address.
 
-In a Meeting Mode preview, extract `Browser/Brume-Meeting-Helper.zip` on a
+For the Meeting Mode preview, extract `Browser/Brume-Meeting-Helper.zip` on a
 computer you control with Docker Compose and Python 3. Read the instructions
 in the extracted folder, then run `python3 start.py` there. In Brume, select
 **Meeting Mode** and use your private pairing link. The helper starts its own

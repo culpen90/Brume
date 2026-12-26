@@ -6,12 +6,12 @@ type** if you are unsure.
 
 ## Meeting Mode preview
 
-In a preview build, extract `Browser\Brume-Meeting-Helper.zip` on a computer you control with Docker running Linux containers and Python 3 installed. Read the included instructions and run **Start.cmd**. In Brume, select **Meeting Mode** on the start page and use your private pairing link. The helper starts a separate Tor connection without bridges and supports listening and typing only.
+Extract `Browser\Brume-Meeting-Helper.zip` on a computer you control with Docker running Linux containers and Python 3 installed. Read the included instructions and run **Start.cmd**. In Brume, select **Meeting Mode** on the start page and use your private pairing link. The helper starts a separate Tor connection without bridges and supports listening and typing only.
 
 ## First launch
 
 1. Check the SHA-256 of your download before opening it. In PowerShell, run
-   `Get-FileHash .\Brume-1.0.0-windows-x86_64-portable.exe` with the name
+   `Get-FileHash .\Brume-1.1.0-beta.1-windows-x86_64-portable.exe` with the name
    of your file. Compare the full hash with the matching `.sha256` file
    from a trusted source. Brume is unsigned. Windows may show an unknown
    publisher warning. Stop if Windows reports a threat or the hash differs.

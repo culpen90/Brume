@@ -14,7 +14,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "obj-brume"
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.1.0-beta.1"
+RELEASE_VERSION, _, BETA = APP_VERSION.partition("-beta.")
+SHORT_BUILD = APP_VERSION.replace("-beta.", "b")
 IDENTIFIER = "io.github.culpen90.brume"
 MIN_MACOS = "14.0"
 BUILD = Path.home() / "Library/Caches" / IDENTIFIER / "build"
@@ -287,8 +289,9 @@ def metadata(contents):
     plist["CFBundleIdentifier"] = IDENTIFIER
     plist["CFBundleDisplayName"] = "Brume"
     plist["CFBundleSignature"] = "????"
-    plist["CFBundleShortVersionString"] = APP_VERSION
-    plist["CFBundleVersion"] = APP_VERSION
+    plist["CFBundleShortVersionString"] = RELEASE_VERSION
+    plist["CFBundleVersion"] = SHORT_BUILD
+    plist["BrumeVersion"] = APP_VERSION
     plist["BrumeBaseVersion"] = VERSION
     plist["LSMinimumSystemVersion"] = MIN_MACOS
     plist.pop("SMPrivilegedExecutables", None)

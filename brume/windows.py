@@ -20,11 +20,14 @@ from PIL import Image
 
 from build import (
     APP_VERSION,
+    BETA,
     BRAND,
     MEETING,
     OUT,
+    RELEASE_VERSION,
     REVISION,
     ROOT,
+    SHORT_BUILD,
     VERSION,
     checksum,
     download,
@@ -34,6 +37,7 @@ from build import (
     run,
 )
 
+WINDOWS_VERSION = f"{RELEASE_VERSION}.{BETA or 65535}"
 DIGESTS = {
     "x86_64": "ef457b65ffcaeff5f5b54ca8e9c0feaf69e225dc1c571f508c6bf31472982578",
     "i686": "9d0db0e5f4480ec22f7b27c1b8bd1c67201b24e18b39d575554bfef6c237c6c9",
@@ -151,7 +155,7 @@ def native_identity(path, frames, arch):
         (b"FileDescription", "Brume"),
         (b"InternalName", "Brume"),
         (b"CompanyName", "Brume"),
-        (b"ProductVersion", APP_VERSION),
+        (b"ProductVersion", SHORT_BUILD),
     ]:
         name, start = table.entries_offsets[key]
         length = table.entries_lengths[key][1]
@@ -159,13 +163,13 @@ def native_identity(path, frames, arch):
         struct.pack_into("<H", data, name - 4, len(value) + 1)
         data[start : start + 2 * length] = value.ljust(length, "\0").encode("utf-16le")
     version = pe.VS_FIXEDFILEINFO[0]
-    major, minor, patch = map(int, APP_VERSION.split("."))
+    major, minor, patch, revision = map(int, WINDOWS_VERSION.split("."))
     struct.pack_into(
         "<II",
         data,
         version.get_field_absolute_offset("ProductVersionMS"),
         major << 16 | minor,
-        patch << 16,
+        patch << 16 | revision,
     )
 
     def entries(kind):
@@ -199,7 +203,7 @@ def launcher(bundle, arch):
     prefix = f"{arch}-w64-mingw32-"
     rc = (ROOT / "brume/windows.rc").read_text()
     (work / "brume.rc").write_text(
-        f"#define BRUME_VERSION {APP_VERSION.replace('.', ',')},0\n"
+        f"#define BRUME_VERSION {WINDOWS_VERSION.replace('.', ',')}\n"
         f'#define BRUME_VERSION_STRING "{APP_VERSION}"\n' + rc
     )
     run(prefix + "windres", "-O", "coff", "brume.rc", "brume.res.o", cwd=work)
@@ -264,6 +268,7 @@ def package(bundle, arch, zip_only):
             "makensis",
             "-V2",
             f"-DVERSION={APP_VERSION}",
+            f"-DNUMERIC_VERSION={WINDOWS_VERSION}",
             f"-DARCH={arch}",
             f"-DOUTPUT={installer.name}",
             *(["-DX64"] if arch == "x86_64" else []),

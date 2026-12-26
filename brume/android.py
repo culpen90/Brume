@@ -49,7 +49,7 @@ DIGESTS = {
     "armv7": "627a84add32a16f382f6aa8ee397463783ea2273799078a269c243434614a91c",
     "x86_64": "ba74e4847c8aafc4b5755b21295727d27496677bbb315409ddecdb1f7eaf70f2",
 }
-VERSION_CODE = 10000
+VERSION_CODE = 10001
 KEY_DIR = Path.home() / ".android/brume"
 OMNI = "assets/omni.ja"
 PREFS = "defaults/pref/000-tor-browser.js"

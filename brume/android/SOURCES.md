@@ -1,10 +1,10 @@
-# Brume 1.0.0 for Android
+# Brume 1.1.0-beta.1 for Android
 
 Brume is an independent, modified version of Tor Browser 16.0.4. The Tor Project, Mozilla and Microsoft do not produce or endorse Brume. Tor is a trademark of The Tor Project. Other names and marks belong to their owners.
 
 ## Rebuilding the app
 
-The companion `Brume-1.0.0-android-source.zip` contains the Brume build scripts, Android code, tests, artwork, search definitions and build guide. Extract it and follow `brume/ANDROID.md`. The same files are part of the Brume checkout. The desktop v1.0.0 tag predates the Android packager.
+The companion `Brume-1.1.0-beta.1-android-source.zip` contains the Brume build scripts, Android code, tests, artwork, search definitions and build guide. Extract it and follow `brume/ANDROID.md`. The same files are part of the [v1.1.0-beta.1 source tree](https://github.com/culpen90/Brume/tree/v1.1.0-beta.1).
 
 The build starts with the [Tor Project's signed Android APKs](https://dist.torproject.org/torbrowser/16.0.4/). The pinned SHA-256 digests and the expected upstream signing certificate are in `brume/android.py`. The build changes the Android package identity, frontend, search resources, and Gecko preferences and signs the result independently. The packaged native binaries, transports, and NoScript extension are from the matching upstream APK.
 

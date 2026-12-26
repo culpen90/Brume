@@ -1,19 +1,19 @@
 # Building Brume
 
-Brume 1.0.0 is based on the upstream [16.0.4 source tag](https://gitlab.torproject.org/tpo/applications/tor-browser/-/tree/tor-browser-153.9.0esr-16.0-1-build2), commit `a2bc39eae8c51682d01c390fee3991c097e76e17`. The [first GitHub commit](https://github.com/culpen90/Brume/commit/d7d3c17a7db7bff945d44445a51e624f3e4f95f8) contains the entire tagged source tree. The earlier Firefox and Tor Browser histories remain upstream.
+Brume 1.1.0-beta.1 is based on the upstream [16.0.4 source tag](https://gitlab.torproject.org/tpo/applications/tor-browser/-/tree/tor-browser-153.9.0esr-16.0-1-build2), commit `a2bc39eae8c51682d01c390fee3991c097e76e17`. The [first GitHub commit](https://github.com/culpen90/Brume/commit/d7d3c17a7db7bff945d44445a51e624f3e4f95f8) contains the entire tagged source tree. The earlier Firefox and Tor Browser histories remain upstream.
 
 ## Meeting Mode preview
 
-Use the current checkout for [Meeting Mode](meeting/README.md). The original 1.0.0 source tag predates this feature. Desktop builds package the helper separately as `Brume-Meeting-Helper.zip` in the browser resources. Its programs run only when started by the user. An Android client can connect to the same helper on a computer. The Android source ZIP includes the helper source.
+Brume 1.1.0-beta.1 includes [Meeting Mode](meeting/README.md). Desktop builds package the helper separately as `Brume-Meeting-Helper.zip` in the browser resources. Its programs run only when started by the user. An Android client can connect to the same helper on a computer. The Android source ZIP includes the helper source.
 
 For a disposable desktop test, use `--meeting-only` with the platform's `brume/smoke.py` command below. To exercise a live one-time onion link, start a test helper and use `--meeting-live` instead. The test prompts for the pairing link and opens a deliberately invalid Meet code without requesting admission. Use the same switches with `brume/smoke_android.py` on a disposable Android emulator. See [offline helper tests](meeting/README.md#offline-verification) for synthetic media checks.
 
 ## Get the source
 
-If your checkout already has the packager, continue to [Windows](#build-for-windows), [Linux](#build-for-linux) or [macOS](#build-for-macos). To rebuild from a Windows or Linux package, start with the v1.0.0 source and copy in the supplied changes.
+If your checkout already has the packager, continue to [Windows](#build-for-windows), [Linux](#build-for-linux) or [macOS](#build-for-macos). The v1.1.0-beta.1 source tag includes the packagers for all four platforms.
 
 ```sh
-git clone --filter=blob:none --sparse --depth 1 --branch v1.0.0 \
+git clone --filter=blob:none --sparse --depth 1 --branch v1.1.0-beta.1 \
   https://github.com/culpen90/Brume.git brume-source
 cd brume-source
 git sparse-checkout set browser/app/profile browser/base/content browser/branding/tb-release \
@@ -22,11 +22,9 @@ git sparse-checkout set browser/app/profile browser/base/content browser/brandin
   toolkit/torbutton/chrome/locale/en-US toolkit/xre
 ```
 
-From the checkout root, copy the contents of the extracted `Source` directory over the checkout. Use `cp -R /path/to/extracted/brume/Source/. .` in a shell or `Copy-Item -Recurse -Force "C:\path\to\Brume\Source\*" .` in PowerShell. The original v1.0.0 tag alone contains only the Mac packager.
-
 ## Restoring the fork from the patch
 
-Skip this step if you already have the Brume checkout. To recreate the source tree elsewhere, start in a directory containing `Brume-1.0.0.patch` and run the following commands.
+Skip this step if you already have the Brume checkout. To recreate the source tree elsewhere, start in a directory containing `Brume-1.1.0-beta.1.patch` and run the following commands.
 
 ```sh
 git clone --sparse --depth 1 --origin upstream \
@@ -38,10 +36,10 @@ git sparse-checkout set .github browser/app/profile browser/base/content browser
   browser/components/abouttor browser/components/torconnect browser/config \
   browser/modules brume toolkit/components/search \
   toolkit/torbutton/chrome/locale/en-US toolkit/xre
-git apply --index ../Brume-1.0.0.patch
+git apply --index ../Brume-1.1.0-beta.1.patch
 ```
 
-The changes are staged so you can review them with `git diff --cached --stat`.
+The changes are staged so you can review them with `git diff --cached --stat`. The patch covers the browser and build changes and omits unrelated upstream autofill test data. Use the [tagged source](https://github.com/culpen90/Brume/tree/v1.1.0-beta.1) for an exact checkout.
 
 ## Build for Windows
 
@@ -49,8 +47,8 @@ Use Python 3.12 or newer, [uv](https://docs.astral.sh/uv/), curl, recent [7-Zip]
 
 ```sh
 uv run --script brume/windows.py --arch all
-uv run --script brume/test_windows.py obj-brume/Brume-1.0.0-windows-x86_64-portable.zip -v
-uv run --script brume/test_windows.py obj-brume/Brume-1.0.0-windows-i686-portable.zip -v
+uv run --script brume/test_windows.py obj-brume/Brume-1.1.0-beta.1-windows-x86_64-portable.zip -v
+uv run --script brume/test_windows.py obj-brume/Brume-1.1.0-beta.1-windows-i686-portable.zip -v
 ```
 
 The default target is `x86_64`. Use `--arch i686` for 32-bit Windows. Pass `--zip-only` to both scripts to skip NSIS. To use a local input, pass `--installer /path/to/tor-browser-windows-x86_64-portable-16.0.4.exe` for a single architecture. The build checks the pinned SHA-256 before unpacking the [official installer](https://dist.torproject.org/torbrowser/16.0.4/) with 7-Zip. It checks the architecture, channel, version and source stamp, installs the shared Brume resources and updates the native display name, Windows icons and version information. The Gecko library, Tor client and transports come from the pinned release.
@@ -60,7 +58,7 @@ The unsigned installer, ZIP and SHA-256 files are in `obj-brume/`. See the [Wind
 The offline tests check the browser settings, architecture, icons, portable profile and packaged files. On Windows they run the installer twice in a temporary directory to check that an existing profile is protected. On other systems they compare the installer payload with the ZIP using 7-Zip. To test on Windows, close any running Brume copy, then run the following in PowerShell. The first check stops before connecting. The others make live requests to Bing and the Tor Project. Use `--recovery-only` in place of `--disconnect` to verify the Tor route, local listeners and restart independently of Bing.
 
 ```powershell
-$zip = "obj-brume/Brume-1.0.0-windows-x86_64-portable.zip"
+$zip = "obj-brume/Brume-1.1.0-beta.1-windows-x86_64-portable.zip"
 python brume/smoke.py --windows $zip --startup-only
 uv run --with psutil brume/smoke.py --windows $zip --disconnect
 python brume/smoke.py --windows $zip --manual
@@ -72,8 +70,8 @@ Use Python 3.12 or newer with LZMA support and curl on Linux or macOS. The scrip
 
 ```sh
 python3 brume/linux.py --arch all
-python3 brume/test_linux.py obj-brume/Brume-1.0.0-linux-x86_64.tar.xz -v
-python3 brume/test_linux.py obj-brume/Brume-1.0.0-linux-aarch64.tar.xz -v
+python3 brume/test_linux.py obj-brume/Brume-1.1.0-beta.1-linux-x86_64.tar.xz -v
+python3 brume/test_linux.py obj-brume/Brume-1.1.0-beta.1-linux-aarch64.tar.xz -v
 ```
 
 The archives and their `.sha256` files are in `obj-brume/`. For use on a matching Linux desktop, follow the [Linux instructions](LINUX.md). The build downloads the [official Linux releases](https://dist.torproject.org/torbrowser/16.0.4/) or uses the Tor Project archive if the release has rotated. Pass `--archive /path/to/tor-browser-linux-x86_64-16.0.4.tar.xz --arch x86_64` for an offline build. Both paths verify the pinned SHA-256 before extracting and check the release, architecture and source stamp.
@@ -83,7 +81,7 @@ The Linux build uses the prebuilt Gecko engine, Tor client, transports, NoScript
 The offline checks verify package contents, native architectures, the initial profile and shared browser settings. On Linux as a regular user they also check shortcut registration with a temporary home. Install `desktop-file-utils` to include desktop entry validation. To exercise the browser on a matching Linux system with GTK 3 and procps, run the following commands as a regular user. These tests make live requests to the Tor Project and Bing.
 
 ```sh
-package="obj-brume/Brume-1.0.0-linux-$(uname -m).tar.xz"
+package="obj-brume/Brume-1.1.0-beta.1-linux-$(uname -m).tar.xz"
 python3 brume/smoke.py --linux "$package" --disconnect
 python3 brume/smoke.py --linux "$package" --manual
 ```
@@ -106,7 +104,7 @@ Brume uses hardened runtime and ad hoc signing. Ad hoc signatures have no Apple 
 
 ## Package for macOS
 
-With [uv](https://docs.astral.sh/uv/) installed, run `uv run --script brume/package.py` after a default build. This creates `obj-brume/Brume-1.0.0-macOS-universal.dmg` and a SHA-256 file. The packager uses Swift and dmgbuild, verifies the image, mounts it read-only, compares it to the original build and runs the offline tests against the copy in the DMG. It rejects local development signatures. Binary signatures, build metadata and filesystem timestamps can differ between builds.
+With [uv](https://docs.astral.sh/uv/) installed, run `uv run --script brume/package.py` after a default build. This creates `obj-brume/Brume-1.1.0-beta.1-macOS-universal.dmg` and a SHA-256 file. The packager uses Swift and dmgbuild, verifies the image, mounts it read-only, compares it to the original build and runs the offline tests against the copy in the DMG. It rejects local development signatures. Binary signatures, build metadata and filesystem timestamps can differ between builds.
 
 For a local ZIP, use `python3 brume/build.py --zip`. Keep the unpacked app out of synced folders. File providers can add Finder metadata that invalidates strict signature checks. For normal use place **Brume.app** in **/Applications**.
 
