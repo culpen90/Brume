@@ -4,6 +4,10 @@ Brume runs on Windows 10 or later. Choose x86_64 for a 64-bit Intel or AMD
 PC. Use i686 for a 32-bit PC. Check **Settings → System → About → System
 type** if you are unsure.
 
+## Meeting Mode preview
+
+In a preview build, extract `Browser\Brume-Meeting-Helper.zip` on a computer you control with Docker running Linux containers and Python 3 installed. Read the included instructions and run **Start.cmd**. In Brume, select **Meeting Mode** on the start page and use your private pairing link. The helper starts a separate Tor connection without bridges and supports listening and typing only.
+
 ## First launch
 
 1. Check the SHA-256 of your download before opening it. In PowerShell, run

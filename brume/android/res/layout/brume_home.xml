@@ -112,6 +112,13 @@
                 android:text="@string/brume_route"
                 android:textColor="#F2FFFC"
                 android:textSize="14sp" />
+            <android.widget.Button
+                android:id="@+id/brume_meeting"
+                style="@style/BrumeAction"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/brume_chip"
+                android:drawableStart="@drawable/brume_video"
+                android:text="@string/brume_meeting" />
             <Space
                 android:layout_width="0dp"
                 android:layout_height="0dp"

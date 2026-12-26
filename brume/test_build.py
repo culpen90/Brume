@@ -16,6 +16,7 @@ from build import (
     BUILD,
     HOME,
     IDENTIFIER,
+    MEETING,
     MIN_MACOS,
     ROOT,
     SEARCH,
@@ -73,6 +74,16 @@ class ResourceChecks:
             self.toolkit.read(storage + "bing.svg"), (SEARCH / "bing.svg").read_bytes()
         )
 
+    def test_meeting_helper(self):
+        with ZipFile(self.resources / "Brume-Meeting-Helper.zip") as archive:
+            self.assertEqual(archive.namelist(), ["Brume Meeting/" + name for name in MEETING])
+            for name in MEETING:
+                data = archive.read("Brume Meeting/" + name)
+                self.assertEqual(
+                    data.replace(b"\r\n", b"\n"),
+                    (ROOT / "brume/meeting" / name).read_bytes().replace(b"\r\n", b"\n"),
+                )
+
     def test_browser_resources(self):
         root = "chrome/browser/content/browser/abouttor/"
         for name in ("aboutTor.html", "aboutTor.js", "aboutTor.css", "coast.svg"):
@@ -80,6 +91,10 @@ class ResourceChecks:
         self.assertIn(
             b'action="https://www.bing.com/search"', self.browser.read(root + "aboutTor.html")
         )
+        home = self.browser.read(root + "aboutTor.html")
+        self.assertIn(b'id="meeting-dialog"', home)
+        self.assertIn(b'id="meeting-pair" type="password"', home)
+        self.assertLess(home.index(b"</form>"), home.index(b'id="meeting-code"'))
         for path in self.browser.namelist():
             if path.endswith("/branding/brand.ftl"):
                 self.assertIn(b"-brand-short-name = Brume", self.browser.read(path), path)
@@ -106,6 +121,9 @@ class ResourceChecks:
             "network.dns.disabled": "true",
             "network.http.http3.enable": "false",
             "network.trr.mode": "5",
+            "media.peerconnection.enabled": "false",
+            "media.navigator.enabled": "false",
+            "media.peerconnection.ice.relay_only": "true",
             "browser.search.suggest.enabled": "false",
             "browser.search.suggest.enabled.private": "false",
         }.items():

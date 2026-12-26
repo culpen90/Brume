@@ -2,6 +2,10 @@
 
 Brume 1.0.0 uses the Android frontend, GeckoView engine, Tor client, bridges and NoScript from Tor Browser 16.0.4. It runs on Android 8.0 (API 26) or later. It uses its own app ID, `io.github.culpen90.brume`, and can coexist with the official browser. It does not require a separate Tor app or a change to Android's network settings.
 
+## Meeting Mode preview
+
+In the preview, choose **Meeting Mode** on the start page. You can also paste a Google Meet link into the start-page search field. Pair with the [meeting helper](meeting/README.md) running on your own computer. You can listen and type without granting a device permission. The helper uses a separate Tor connection without the phone's bridge settings. For testing, `brume/smoke_android.py` accepts `--meeting-only` or `--meeting-live` with the normal emulator arguments.
+
 ## Install
 
 Choose the APK for the processor that Android uses. With [ADB](https://developer.android.com/tools/adb) connected, `adb shell getprop ro.product.cpu.abi` prints the ABI.

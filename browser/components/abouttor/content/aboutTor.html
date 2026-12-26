@@ -66,6 +66,13 @@
       <p id="warning" role="alert" hidden>
         Tor connection management is off. Check Tor before browsing.
       </p>
+      <button id="meeting" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2" y="6" width="13" height="12" rx="3" />
+          <path d="m15 10 7-4v12l-7-4" />
+        </svg>
+        Meeting Mode
+      </button>
     </main>
     <dialog aria-labelledby="about-title">
       <form method="dialog">
@@ -91,6 +98,31 @@
       <a href="https://github.com/culpen90/Brume/releases/latest" target="_blank" rel="noreferrer">Check for updates</a>
       ·
       <a href="https://github.com/culpen90/Brume/tree/v1.0.0" target="_blank" rel="noreferrer">Source code</a>
+    </dialog>
+    <dialog id="meeting-dialog" aria-labelledby="meeting-title">
+      <form id="meeting-form" method="dialog" autocomplete="off">
+        <h2 id="meeting-title">Meeting Mode</h2>
+        <p>Open Google Meet as a guest in a temporary browser on your own computer. The helper runs separately and can see and hear the meeting.</p>
+        <label for="meeting-code">Google Meet link or code</label>
+        <input id="meeting-code" type="text" autofocus required maxlength="2048"
+               placeholder="abc-defg-hij" spellcheck="false" autocapitalize="off" />
+        <label for="meeting-pair">One-time pairing link</label>
+        <input id="meeting-pair" type="password" required maxlength="160"
+               placeholder="Paste the link from your helper" spellcheck="false"
+               autocomplete="off" aria-describedby="meeting-hint" />
+        <p id="meeting-hint">Only use a link from your own helper. Never use a pairing link sent by someone else.</p>
+        <details>
+          <summary>How do I start the helper?</summary>
+          <p>Extract Brume-Meeting-Helper.zip on your computer. Start Docker, then run <code>python3 start.py</code> in the extracted folder. On Windows, use <code>py start.py</code>.</p>
+          <p>Find the ZIP in the Browser folder on Linux or Windows. On Mac, choose Show Package Contents on Brume and open Contents/Resources. The helper uses its own Tor connection without bridges.</p>
+        </details>
+        <p id="meeting-mode">Listen and type. This device shares no microphone, camera, or screen.</p>
+        <p id="meeting-error" role="alert" hidden></p>
+        <div class="meeting-actions">
+          <button type="button" id="meeting-cancel">Cancel</button>
+          <button type="submit">Continue over Tor</button>
+        </div>
+      </form>
     </dialog>
   </body>
 </html>

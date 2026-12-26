@@ -21,6 +21,27 @@ BUILD = Path.home() / "Library/Caches" / IDENTIFIER / "build"
 PRODUCT = f"Brume-{APP_VERSION}-macOS-universal"
 BRAND = ROOT / "browser/branding/tb-release"
 HOME = ROOT / "browser/components/abouttor/content"
+MEETING = (
+    ".dockerignore",
+    "Dockerfile",
+    "README.md",
+    "Start.cmd",
+    "Start.command",
+    "compose.yaml",
+    "desktop.py",
+    "gateway.py",
+    "policies.json",
+    "room.py",
+    "start.py",
+    "tor.sh",
+    "torrc",
+    "client/index.html",
+    "client/viewer.css",
+    "client/viewer.js",
+    "tests/media.html",
+    "tests/test_media.py",
+    "tests/test_room.py",
+)
 SEARCH = ROOT / "toolkit/components/search/content"
 VERSION = "16.0.4"
 REVISION = "a2bc39eae8c51682d01c390fee3991c097e76e17"
@@ -191,6 +212,19 @@ def repack(path, files, *, browser=False, windows=False):
     temporary.replace(path)
 
 
+def meeting_archive(path):
+    with zipfile.ZipFile(path, "w") as archive:
+        for name in MEETING:
+            entry = zipfile.ZipInfo("Brume Meeting/" + name)
+            entry.create_system = 3
+            executable = name in {"start.py", "Start.command"}
+            entry.external_attr = (0o100755 if executable else 0o100644) << 16
+            data = (ROOT / "brume/meeting" / name).read_bytes().replace(b"\r\n", b"\n")
+            if name.endswith(".cmd"):
+                data = data.replace(b"\n", b"\r\n")
+            archive.writestr(entry, data, compress_type=zipfile.ZIP_DEFLATED)
+
+
 def resources(res, *, windows=False):
     search = {
         f"chrome/toolkit/content/global/search/{item}": SEARCH / item
@@ -231,6 +265,7 @@ def resources(res, *, windows=False):
     repack(res / "browser/omni.ja", files, browser=True, windows=windows)
     shutil.copyfile(ROOT / "brume/policies.json", res / "distribution/policies.json")
     shutil.copyfile(ROOT / "brume/SOURCES.md", res / "Brume-Sources.md")
+    meeting_archive(res / "Brume-Meeting-Helper.zip")
     ini = res / "application.ini"
     ini.write_bytes(ini.read_bytes().replace(b"=Tor Browser\n", b"=Brume\n"))
 

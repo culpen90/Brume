@@ -21,6 +21,7 @@ from PIL import Image
 from build import (
     APP_VERSION,
     BRAND,
+    MEETING,
     OUT,
     REVISION,
     ROOT,
@@ -38,6 +39,7 @@ DIGESTS = {
     "i686": "9d0db0e5f4480ec22f7b27c1b8bd1c67201b24e18b39d575554bfef6c237c6c9",
 }
 SOURCES = (
+    *("brume/meeting/" + name for name in MEETING),
     "browser/app/profile/000-tor-browser.js",
     "brume/build.py",
     "brume/windows.py",

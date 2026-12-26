@@ -2,6 +2,12 @@
 
 Brume 1.0.0 is based on the upstream [16.0.4 source tag](https://gitlab.torproject.org/tpo/applications/tor-browser/-/tree/tor-browser-153.9.0esr-16.0-1-build2), commit `a2bc39eae8c51682d01c390fee3991c097e76e17`. The [first GitHub commit](https://github.com/culpen90/Brume/commit/d7d3c17a7db7bff945d44445a51e624f3e4f95f8) contains the entire tagged source tree. The earlier Firefox and Tor Browser histories remain upstream.
 
+## Meeting Mode preview
+
+Use the current checkout for [Meeting Mode](meeting/README.md). The original 1.0.0 source tag predates this feature. Desktop builds package the helper separately as `Brume-Meeting-Helper.zip` in the browser resources. Its programs run only when started by the user. An Android client can connect to the same helper on a computer. The Android source ZIP includes the helper source.
+
+For a disposable desktop test, use `--meeting-only` with the platform's `brume/smoke.py` command below. To exercise a live one-time onion link, start a test helper and use `--meeting-live` instead. The test prompts for the pairing link and opens a deliberately invalid Meet code without requesting admission. Use the same switches with `brume/smoke_android.py` on a disposable Android emulator. See [offline helper tests](meeting/README.md#offline-verification) for synthetic media checks.
+
 ## Get the source
 
 If your checkout already has the packager, continue to [Windows](#build-for-windows), [Linux](#build-for-linux) or [macOS](#build-for-macos). To rebuild from a Windows or Linux package, start with the v1.0.0 source and copy in the supplied changes.

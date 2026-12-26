@@ -5,6 +5,15 @@
     <string name="brume_search">Search Bing</string>
     <string name="brume_route">Bing receives your search through Tor.</string>
     <string name="brume_updates">Releases</string>
+    <string name="brume_meeting">Meeting Mode</string>
+    <string name="brume_meeting_info">Join Google Meet as a guest. The temporary helper on your computer can see and hear the meeting.</string>
+    <string name="brume_meeting_code">Google Meet link or code</string>
+    <string name="brume_meeting_pair">One-time pairing link</string>
+    <string name="brume_meeting_paste">Paste the link from your helper</string>
+    <string name="brume_meeting_privacy">Only use a link from your own Brume helper. This phone shares no microphone, camera, or screen.</string>
+    <string name="brume_meeting_enter">Continue over Tor</string>
+    <string name="brume_meeting_invalid">Enter a valid Meet link or code</string>
+    <string name="brume_pair_invalid">Paste the complete one-time pairing link</string>
     <style name="BrumeAction" parent="android:style/Widget.Material.Button.Borderless">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
