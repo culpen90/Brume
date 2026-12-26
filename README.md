@@ -1,11 +1,14 @@
 # Brume
 
-Brume is a browser for Windows, Linux and macOS that searches Bing through the Tor™ network. It's an independent fork of [Tor Browser](https://gitlab.torproject.org/tpo/applications/tor-browser). The Tor Project, Mozilla and Microsoft do not maintain or endorse it.
+Brume is a browser for Android, Windows, Linux and macOS that searches Bing through the Tor™ network. It's an independent fork of [Tor Browser](https://gitlab.torproject.org/tpo/applications/tor-browser). The Tor Project, Mozilla and Microsoft do not maintain or endorse it.
 
 ## Download Brume 1.0.0
 
 | Download | Processor | Verify |
 | --- | --- | --- |
+| [Android ARM64 (.apk)](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-android-aarch64.apk) | Most phones and tablets (`arm64-v8a`) | [SHA-256](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-android-aarch64.apk.sha256) |
+| [Android ARMv7 (.apk)](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-android-armv7.apk) | 32-bit ARM (`armeabi-v7a`) | [SHA-256](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-android-armv7.apk.sha256) |
+| [Android x86-64 (.apk)](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-android-x86_64.apk) | 64-bit Intel or AMD (`x86_64`) | [SHA-256](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-android-x86_64.apk.sha256) |
 | [Windows 64-bit installer (.exe)](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-windows-x86_64-portable.exe) | Intel or AMD (`x86_64`) | [SHA-256](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-windows-x86_64-portable.exe.sha256) |
 | [Windows 64-bit portable (.zip)](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-windows-x86_64-portable.zip) | Intel or AMD (`x86_64`) | [SHA-256](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-windows-x86_64-portable.zip.sha256) |
 | [Windows 32-bit installer (.exe)](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-windows-i686-portable.exe) | Intel or AMD (`i686`) | [SHA-256](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-windows-i686-portable.exe.sha256) |
@@ -14,9 +17,21 @@ Brume is a browser for Windows, Linux and macOS that searches Bing through the T
 | [Linux ARM64 (.tar.xz)](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-linux-aarch64.tar.xz) | 64-bit ARM (`aarch64`) | [SHA-256](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-linux-aarch64.tar.xz.sha256) |
 | [macOS Universal (.dmg)](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-macOS-universal.dmg) | Apple silicon or Intel | [SHA-256](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-macOS-universal.dmg.sha256) |
 
-**Security updates are manual.** See the [release notes](https://github.com/culpen90/Brume/releases/tag/v1.0.0) and the installation instructions for [Windows](#windows), [Linux](#linux) or [macOS](#macos).
+**Security updates are manual.** See the [release notes](https://github.com/culpen90/Brume/releases/tag/v1.0.0) and the installation instructions for [Android](#android), [Windows](#windows), [Linux](#linux) or [macOS](#macos).
 
 ![Brume start page with Bing search, a lighthouse at dusk and the Check Tor button](brume/start-page.png)
+
+## Android
+
+Brume requires Android 8.0 or later. Choose **ARM64** for most phones and tablets. You can install Brume alongside Tor Browser.
+
+1. Download the APK and matching SHA-256 file above. Follow the [Android guide](brume/ANDROID.md#install) to verify the download and install it from Files.
+2. Open Brume and allow a few minutes for the first Tor connection. Tap **Check Tor** to check your route.
+3. Search Bing from the start page. Use the address bar to open websites or search with the engine selected in Settings.
+
+[Signing certificate and test results](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-android-verification.txt) · [Android source ZIP](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-android-source.zip) · [Source SHA-256](https://github.com/culpen90/Brume/releases/download/v1.0.0/Brume-1.0.0-android-source.zip.sha256) · [Build instructions](brume/ANDROID.md#build-the-apk)
+
+<img src="brume/android/start-page.png" alt="Brume on Android with the Bing search field, lighthouse and Check Tor button" width="288">
 
 ## Windows
 
@@ -56,7 +71,7 @@ Bing sees the terms you submit and the Tor exit address. Signing in or including
 
 Brume 1.0.0 uses verified prebuilt engines from Tor Browser 16.0.4. Upstream automatic updates are disabled to prevent them from replacing the fork. Check [Brume releases](https://github.com/culpen90/Brume/releases/latest) for updates. For sensitive browsing, use the [official Tor Browser](https://www.torproject.org/download/).
 
-[Build and test guide](brume/README.md) · [Sources and licenses](brume/SOURCES.md) · [Report a security issue privately](https://github.com/culpen90/Brume/security/advisories/new)
+[Desktop build and test guide](brume/README.md) · [Desktop sources](brume/SOURCES.md) · [Android sources](brume/android/SOURCES.md) · [Report a security issue privately](https://github.com/culpen90/Brume/security/advisories/new)
 
 Tor is a trademark of The Tor Project. All rights reserved.
 

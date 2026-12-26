@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="brume_about">About</string>
+    <string name="brume_check">Check Tor</string>
+    <string name="brume_search">Search Bing</string>
+    <string name="brume_route">Bing receives your search through Tor.</string>
+    <string name="brume_updates">Releases</string>
+    <style name="BrumeAction" parent="android:style/Widget.Material.Button.Borderless">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:minWidth">48dp</item>
+        <item name="android:paddingHorizontal">8dp</item>
+        <item name="android:backgroundTint">@null</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:drawablePadding">7dp</item>
+        <item name="android:textColor">#F2FFFC</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+</resources>
